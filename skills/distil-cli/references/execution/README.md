@@ -21,7 +21,8 @@ access token that `distil access-token` prints.
    curl -fsSL https://cli-assets.distillabs.ai/install.sh | sh
    ```
 
-   The script writes one binary to `~/.local/bin/distil`. It changes nothing else.
+   The script installs the binary to `~/.local/bin/distil`, and adds `~/.local/bin` to `PATH` in
+   the user's shell configuration file. It changes nothing else.
 3. Run `distil --version` again. If the shell does not find the binary, add `~/.local/bin` to
    `PATH` and run the command again. If the install failed, see § When the install is
    impossible.
