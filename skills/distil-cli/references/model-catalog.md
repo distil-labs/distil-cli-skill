@@ -34,22 +34,35 @@ expanded it is set on its own, so a new teacher for relabelling is set in both f
 
 | Family | Values | Tool calling |
 |---|---|---|
-| Qwen3.5 | `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`, `Qwen3.5-9B` | Yes |
+| Qwen3.5 | `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`, `Qwen3.5-4B-flexible-chat-template`, `Qwen3.5-9B` | Yes |
 | Llama 3 | `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct`, `Llama-3.1-8B-Instruct` | Yes |
 | Qwen3 | `Qwen3-0.6B`, `Qwen3-1.7B`, `Qwen3-4B-Instruct-2507`, `Qwen3-8B` | Yes |
 | LFM2 / LFM2.5 | `LFM2-350M`, `LFM2-1.2B`, `LFM2-2.6B`, `LFM2.5-350M`, `LFM2.5-1.2B-Instruct` | Yes |
 | Gemma 4 | `gemma-4-E2B-it`, `gemma-4-E4B-it` | Yes |
-| Qwen3.6 | `Qwen3.6-35B-A3B` | Yes |
-| Qwen3.8 | `Qwen3.8-27B` (QLoRA only) | Yes |
+| Qwen3.6 | `Qwen3.6-35B-A3B`, `Qwen3.6-35B-A3B-flexible-chat-template` | Yes |
+| Qwen3.8 | `Qwen3.8-27B`, `Qwen3.8-27B-flexible-chat-template` (QLoRA only) | Yes |
 | FunctionGemma | `functiongemma-270m-it` | Yes |
 | Granite 4.2 | `Granite-4.2-8B` | Yes |
 | Nemotron 3.5 | `Nemotron-3.5-Lightning-30B-A3B` (no QLoRA) | Yes |
 | Gemma 3 | `gemma-3-270m-it`, `gemma-3-1b-it`, `gemma-3-4b-it` | No |
 | SmolLM2 | `SmolLM2-135M-Instruct`, `SmolLM2-1.7B-Instruct` | No |
 
-`Qwen3.8-27B` can only be trained with `tuning.use_qlora: true`. Config load does not check
-this, so set it in every config that trains it. `Nemotron-3.5-Lightning-30B-A3B` cannot be
-trained with QLoRA: config load rejects `tuning.use_qlora: true` for it.
+`Qwen3.8-27B` and `Qwen3.8-27B-flexible-chat-template` can only be trained with
+`tuning.use_qlora: true`. Config load does not check this, so set it in every config that
+trains them. `Nemotron-3.5-Lightning-30B-A3B` cannot be trained with QLoRA: config load
+rejects `tuning.use_qlora: true` for it.
+
+The `-flexible-chat-template` variants (`Qwen3.5-4B-flexible-chat-template`,
+`Qwen3.6-35B-A3B-flexible-chat-template`, and `Qwen3.8-27B-flexible-chat-template`) keep the
+exact weights of their base models and change only the chat template so it accepts system
+messages after the first turn. The upstream Qwen3.5, Qwen3.6, and Qwen3.8 templates reject any
+non-first system message, so config load rejects `base.flexible_conversation_structure: true`
+for the base models (`data-preparation/chat-completion.md` § Flexible conversation structure).
+Use a `-flexible-chat-template` variant when training with
+`base.flexible_conversation_structure: true` (for example, agent conversations with
+mid-conversation system reminders or multiple leading system messages); otherwise use the base
+model. Vision support, tool calling, thinking mode, and training constraints (including
+QLoRA-only for 27B) are unchanged.
 
 ### Size tiers
 
@@ -114,8 +127,10 @@ teacher is also vision-capable, for teacher evaluation only. `zai.glm-5.3-low-th
 `base.teacher_model_name`, `trace_processing.teacher_model_name`,
 `evaluation.llm_as_a_judge_model_name`, and each entry of
 `trace_processing.relabelling_committee_models`. One non-vision model in any role fails config
-load. Vision students: `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`, `Qwen3.5-9B`, `Qwen3.8-27B`,
-`Qwen3.6-35B-A3B`, `gemma-4-E2B-it`, `gemma-4-E4B-it`.
+load. Vision students: `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`,
+`Qwen3.5-4B-flexible-chat-template`, `Qwen3.5-9B`, `Qwen3.8-27B`,
+`Qwen3.8-27B-flexible-chat-template`, `Qwen3.6-35B-A3B`,
+`Qwen3.6-35B-A3B-flexible-chat-template`, `gemma-4-E2B-it`, `gemma-4-E4B-it`.
 
 ## Tool-calling compatibility
 

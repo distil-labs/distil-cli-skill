@@ -238,8 +238,8 @@ Students:
 | Tier | SFT training per 1M tok × epochs | RLVR training per 1M tok × epochs | Deployment | Students |
 |---|---|---|---|---|
 | `low` | $0.10 | $0.60 | $5.00 | `Qwen3.5-0.8B`, `Llama-3.2-1B-Instruct`, `Qwen3-0.6B`, `LFM2-350M`, `LFM2.5-350M`, `functiongemma-270m-it`, `gemma-3-270m-it`, `gemma-3-1b-it`, `SmolLM2-135M-Instruct` |
-| `medium` | $0.25 | $1.50 | $5.00 | `Qwen3.5-4B`, `Qwen3.5-2B`, `Llama-3.2-3B-Instruct`, `Qwen3-1.7B`, `Qwen3-4B-Instruct-2507`, `LFM2-1.2B`, `LFM2-2.6B`, `LFM2.5-1.2B-Instruct`, `gemma-4-E2B-it`, `gemma-3-4b-it`, `SmolLM2-1.7B-Instruct` |
-| `high` | $0.50 | $3.00 | $5.00 | `Qwen3.5-9B`, `Llama-3.1-8B-Instruct`, `Qwen3-8B`, `gemma-4-E4B-it`, `Qwen3.6-35B-A3B`, `Qwen3.8-27B`, `Granite-4.2-8B`, `Nemotron-3.5-Lightning-30B-A3B` |
+| `medium` | $0.25 | $1.50 | $5.00 | `Qwen3.5-4B`, `Qwen3.5-4B-flexible-chat-template`, `Qwen3.5-2B`, `Llama-3.2-3B-Instruct`, `Qwen3-1.7B`, `Qwen3-4B-Instruct-2507`, `LFM2-1.2B`, `LFM2-2.6B`, `LFM2.5-1.2B-Instruct`, `gemma-4-E2B-it`, `gemma-3-4b-it`, `SmolLM2-1.7B-Instruct` |
+| `high` | $0.50 | $3.00 | $5.00 | `Qwen3.5-9B`, `Llama-3.1-8B-Instruct`, `Qwen3-8B`, `gemma-4-E4B-it`, `Qwen3.6-35B-A3B`, `Qwen3.6-35B-A3B-flexible-chat-template`, `Qwen3.8-27B`, `Qwen3.8-27B-flexible-chat-template`, `Granite-4.2-8B`, `Nemotron-3.5-Lightning-30B-A3B` |
 
 The dry run is the source of truth: quote its price, not one worked out from these tables.
 

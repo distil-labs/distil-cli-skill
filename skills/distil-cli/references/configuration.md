@@ -147,8 +147,11 @@ These fail at config load.
   (`data-preparation/chat-completion.md` § Tool calls per turn), and must be unset or `0` for
   `question-answering`.
 - `base.flexible_conversation_structure: true` requires `base.task: chat-completion` and
-  `base.variable_system_prompt: true`, and is rejected for Qwen3.5, Qwen3.6, Qwen3.8 and Gemma 3
-  students (their chat templates reject a system message that is not first).
+  `base.variable_system_prompt: true`, and is rejected for base Qwen3.5, Qwen3.6 and Qwen3.8
+  students and for Gemma 3 (their chat templates reject a system message that is not first). The
+  three `-flexible-chat-template` Qwen variants (`Qwen3.5-4B-flexible-chat-template`,
+  `Qwen3.6-35B-A3B-flexible-chat-template` and `Qwen3.8-27B-flexible-chat-template`) are accepted
+  (`model-catalog.md`).
 
 The in-context exemplar count (`synthgen.num_positive_exemplars_per_generation`) is not
 validated: every generation job lowers it to the number of rows the split it draws from holds,

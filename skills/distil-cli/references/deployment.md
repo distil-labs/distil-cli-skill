@@ -123,6 +123,7 @@ python model_client.py --conversation '[{"role": "system", "content": "<system p
   | `Llama-3.2-1B-Instruct`, `Llama-3.2-3B-Instruct`, `Llama-3.1-8B-Instruct` | `meta-llama/<name>` |
   | `Qwen3-0.6B`, `Qwen3-1.7B`, `Qwen3-4B-Instruct-2507`, `Qwen3-8B` | `Qwen/<name>` |
   | `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`, `Qwen3.5-9B`, `Qwen3.6-35B-A3B`, `Qwen3.8-27B` | `Qwen/<name>` |
+  | `Qwen3.5-4B-flexible-chat-template`, `Qwen3.6-35B-A3B-flexible-chat-template`, `Qwen3.8-27B-flexible-chat-template` | `distil-labs/<name>` |
   | `LFM2-350M`, `LFM2-1.2B`, `LFM2-2.6B`, `LFM2.5-350M`, `LFM2.5-1.2B-Instruct` | `LiquidAI/<name>` |
   | `gemma-3-270m-it`, `gemma-3-1b-it`, `gemma-3-4b-it`, `gemma-4-E2B-it`, `gemma-4-E4B-it`, `functiongemma-270m-it` | `google/<name>` |
   | `SmolLM2-135M-Instruct`, `SmolLM2-1.7B-Instruct` | `HuggingFaceTB/<name>` |
