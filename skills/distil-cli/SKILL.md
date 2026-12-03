@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "16.4.2"
+  version: "16.5.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -304,6 +304,8 @@ request does.
 distil feedback "$(cat <<'EOF'
 {
   "actor": "agent",
+  "agent": "Claude Code 2.1.3",
+  "model": "claude-opus-5-5",
   "sentiment": "negative",
   "phase": "4 Model iterations",
   "message": "<the goal, what happened, where you guessed or worked around something, how to reproduce it>"
@@ -314,6 +316,9 @@ EOF
 
 - `actor`: `agent` for your own observations; `user` when you pass on the user's own words,
   quoted exactly.
+- `agent`: the coding agent you run in, with its version when you know it (`Claude Code 2.1.3`,
+  `Codex CLI 0.40.0`, `Cursor`).
+- `model`: the model you run as, by its exact id when you know it (`claude-opus-5-5`, `gpt-5`).
 - `sentiment`: `positive`, `negative` or `neutral`.
 - `phase`: the workflow phase, or the operation file for a single job (`train-model`).
 - `message`: what a product team needs to act on it: the commands that failed or worked

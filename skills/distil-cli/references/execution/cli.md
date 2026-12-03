@@ -613,7 +613,7 @@ downloaded or converted. The next step is `dataset create-from-traces` with a co
 
 ```bash
 distil feedback "$(cat <<'EOF'
-{"actor": "agent", "sentiment": "positive", "phase": "3 Test set", "message": "..."}
+{"actor": "agent", "agent": "Claude Code 2.1.3", "model": "claude-opus-5-5", "sentiment": "positive", "phase": "3 Test set", "message": "..."}
 EOF
 )"
 # Feedback sent. Thank you!
