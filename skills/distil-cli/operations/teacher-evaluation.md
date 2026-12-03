@@ -27,6 +27,27 @@ submission.
 
 There is no smoke run: each run is a complete evaluation on the full test split.
 
+## Rollout evaluation
+
+`--evaluation-type` on `create-from-dataset` picks what the model is evaluated on. The default,
+`turn-by-turn`, evaluates the test split one assistant turn at a time. `rollouts` rolls out the
+Dataset's `test_rollout_specs.jsonl` instead: the model plays the assistant in a simulated dialogue
+for each spec, and the judge, with the project's `llm_as_a_judge_instructions`, scores whether the
+dialogue reached the spec's goal. A dialogue in which the user simulator or the tool simulator
+(running the Dataset's `tools.py`) failed is left out of the score, since the failure is not the
+model's. A dialogue the model failed in, or that ran out of turns, is judged like any other. A
+Dataset without test rollout specs is refused with
+`A rollout teacher evaluation needs a Dataset with test_rollout_specs.jsonl.`
+
+A rollout evaluation follows the steps below, with `--evaluation-type rollouts` added to the
+`create-from-dataset` commands in Step 2 and Step 3. It is priced per test rollout spec under
+`rollout_eval_tokens`, so its dry run gives a different price from a turn-by-turn one. Its
+`teacher_performance` holds one score, `rollout-goal-reached` (0 to 1), which is its primary
+metric; the turn-by-turn metrics below do not apply. Each line of its predictions file is one
+rollout: `rollout` (the dialogue), `judge-input`, `judge-output` and its `rollout-goal-reached`
+score, so the judge check reads `judge-output` against the dialogue. `distil teacher-evaluation
+show` prints the type of an existing evaluation.
+
 ## Working directory
 
 ```

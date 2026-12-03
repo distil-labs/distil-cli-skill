@@ -217,7 +217,7 @@ submission. See § Overrides.
 | (job input) | Dataset | `POST /datasets` from staged files, or `POST /datasets/from-prepared-traces` with a config and a job description inline | `GET /datasets[/<id>]`, `GET /datasets/<id>/{status,logs,metrics,sample,download,download-metadata}` | staged files only |
 | relabel-traces | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: relabel_traces_{train,test}` | same | yes |
 | synthetic-data-generation | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: generate_synthetic_data_{train,test}` | same | yes |
-| teacher-evaluation | TeacherEvaluation | `POST /teacher-evaluations` with `from_dataset_id` | `GET /teacher-evaluations[/<id>]`, `GET /teacher-evaluations/<id>/{status,logs,metrics,download-metadata}` | yes |
+| teacher-evaluation | TeacherEvaluation | `POST /teacher-evaluations` with `from_dataset_id`, and `evaluation_type: rollout` to roll out the test rollout specs instead of the default `turn_by_turn` | `GET /teacher-evaluations[/<id>]`, `GET /teacher-evaluations/<id>/{status,logs,metrics,download-metadata}` | yes |
 | model-training | SLM | `POST /slms/from-datasets`, or `POST /slms` from a staged tarball | `GET /slms[/<id>]`, `GET /slms/<id>/{status,logs,metrics,download,download-metadata}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `POST /deployments/from-slms`, then `POST /inference-endpoints` with the deployment as `primary`; or `POST /inference-endpoints` with no primary | `GET /deployments/<id>/{status,endpoint,logs}`, `DELETE /deployments/<id>`, `GET /inference-endpoints[/<name>]` | no config of its own |
 
@@ -252,9 +252,9 @@ if not estimate["sufficient_balance"]:
 ```
 
 A charge's `pricing_group` is the student's tier (`low`, `medium` or `high`) for training and deployment.
-For `teacher_eval_tokens`, `relabel_tokens` and `synth_data_tokens` it's the model the teacher
-is priced as, such as `"zai.glm-5.3"` for `zai.glm-5.3-high-thinking`, and `quantity` counts a
-thinking variant's tokens 2 or 4 times when it costs 2 or 4 times as much.
+For `teacher_eval_tokens`, `rollout_eval_tokens`, `relabel_tokens` and `synth_data_tokens` it's
+the model the teacher is priced as, such as `"zai.glm-5.3"` for `zai.glm-5.3-high-thinking`, and
+`quantity` counts a thinking variant's tokens 2 or 4 times when it costs 2 or 4 times as much.
 
 `usd` is the exact amount. `label` is rounded to the cent for display: up for the price, down
 for the balance.

@@ -168,6 +168,7 @@ after signup: whatever is left of it then comes off the balance.
 | Job | Usage event | Quantity | Priced by |
 |---|---|---|---|
 | Teacher evaluation | `teacher_eval_tokens` | The tokens in the test set | The teacher |
+| Rollout teacher evaluation | `rollout_eval_tokens` | One rollout per test rollout spec, at the average tokens of a row | The teacher |
 | Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
 | Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
 | Model training, smoke or full | `sft_training_tokens`, `rl_training_tokens` | The train set's tokens times the epochs, split by `tuning.rlvr_dataset_size` | The student's tier |
@@ -184,54 +185,54 @@ is 8,000,000 tokens of `zai.glm-5.3` at $7.40, the `zai.glm-5.3-low-thinking` pr
 
 Open-weight teachers:
 
-| Teacher | Teacher evaluation per 1M tok | Relabel traces per 1M tok, per teacher | Synthetic data generation per 1M tok |
-|---|---|---|---|
-| `openai.gpt-oss-120b` | $0.63 | $1.50 | $1.80 |
-| `openai.gpt-oss-120b-thinking` | $1.26 | $3.00 | $3.60 |
-| `nvidia.nemotron-3.5-super-vl` | $0.95 | $2.20 | $2.60 |
-| `nvidia.nemotron-3.5-super-vl-thinking` | $1.90 | $4.40 | $5.20 |
-| `zai.glm-5.3-flash-low-thinking` | $0.95 | $2.20 | $2.60 |
-| `zai.glm-5.3-flash-high-thinking` | $3.80 | $8.80 | $10.40 |
-| `zai.glm-5.3-low-thinking` | $7.40 | $17.00 | $20.00 |
-| `zai.glm-5.3-high-thinking` | $29.60 | $68.00 | $80.00 |
-| `Qwen3.8-2.4T-A95B-minimal-thinking` | $12.00 | $28.00 | $32.00 |
-| `Qwen3.8-2.4T-A95B-medium-thinking` | $24.00 | $56.00 | $64.00 |
-| `moonshotai.kimi-k3.1-pro` | $16.00 | $36.00 | $48.00 |
-| `moonshotai.kimi-k3.1-pro-low-thinking` | $16.00 | $36.00 | $48.00 |
-| `moonshotai.kimi-k3.1-pro-max-thinking` | $64.00 | $144.00 | $192.00 |
-| `moonshotai.kimi-k3` | $24.00 | $54.00 | $72.00 |
-| `moonshotai.kimi-k3-low-thinking` | $24.00 | $54.00 | $72.00 |
-| `moonshotai.kimi-k3-max-thinking` | $96.00 | $216.00 | $288.00 |
+| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok | Relabel traces per 1M tok, per teacher | Synthetic data generation per 1M tok |
+|---|---|---|---|---|
+| `openai.gpt-oss-120b` | $0.63 | $2.20 | $1.50 | $1.80 |
+| `openai.gpt-oss-120b-thinking` | $1.26 | $4.40 | $3.00 | $3.60 |
+| `nvidia.nemotron-3.5-super-vl` | $0.95 | $3.20 | $2.20 | $2.60 |
+| `nvidia.nemotron-3.5-super-vl-thinking` | $1.90 | $6.40 | $4.40 | $5.20 |
+| `zai.glm-5.3-flash-low-thinking` | $0.95 | $3.20 | $2.20 | $2.60 |
+| `zai.glm-5.3-flash-high-thinking` | $3.80 | $12.80 | $8.80 | $10.40 |
+| `zai.glm-5.3-low-thinking` | $7.40 | $25.00 | $17.00 | $20.00 |
+| `zai.glm-5.3-high-thinking` | $29.60 | $100.00 | $68.00 | $80.00 |
+| `Qwen3.8-2.4T-A95B-minimal-thinking` | $12.00 | $40.00 | $28.00 | $32.00 |
+| `Qwen3.8-2.4T-A95B-medium-thinking` | $24.00 | $80.00 | $56.00 | $64.00 |
+| `moonshotai.kimi-k3.1-pro` | $16.00 | $56.00 | $36.00 | $48.00 |
+| `moonshotai.kimi-k3.1-pro-low-thinking` | $16.00 | $56.00 | $36.00 | $48.00 |
+| `moonshotai.kimi-k3.1-pro-max-thinking` | $64.00 | $224.00 | $144.00 | $192.00 |
+| `moonshotai.kimi-k3` | $24.00 | $84.00 | $54.00 | $72.00 |
+| `moonshotai.kimi-k3-low-thinking` | $24.00 | $84.00 | $54.00 | $72.00 |
+| `moonshotai.kimi-k3-max-thinking` | $96.00 | $336.00 | $216.00 | $288.00 |
 
 Proprietary teachers run teacher evaluation only (`model-catalog.md` § Teacher models):
 
-| Teacher | Teacher evaluation per 1M tok |
-|---|---|
-| `openai.gpt-6-luna` | $0.80 |
-| `openai.gpt-6-luna-thinking` | $3.20 |
-| `google.gemini-3.1-flash-lite` | $2.30 |
-| `openai.gpt-5-mini` | $2.80 |
-| `google.gemini-3.5-flash-lite` | $3.40 |
-| `google.gemini-3.5-flash-lite-thinking` | $13.60 |
-| `google.gemini-3.6-flash` | $6.00 |
-| `google.gemini-3.6-flash-thinking` | $24.00 |
-| `google.gemini-3.7-flash` | $6.00 |
-| `google.gemini-3.7-flash-thinking` | $24.00 |
-| `google.gemini-3.8-flash` | $6.60 |
-| `google.gemini-3.8-flash-thinking` | $26.40 |
-| `openai.gpt-6.1-terra` | $8.00 |
-| `openai.gpt-6.1-terra-thinking` | $32.00 |
-| `google.gemini-3.5-flash` | $14.00 |
-| `google.gemini-3.5-flash-thinking` | $56.00 |
-| `anthropic.claude-sonnet-5-5` | $16.00 |
-| `anthropic.claude-sonnet-5-5-thinking` | $64.00 |
-| `openai.gpt-6.2-sol` | $16.00 |
-| `openai.gpt-6.2-sol-thinking` | $64.00 |
-| `google.gemini-3.1-pro-preview-thinking` | $36.00 |
-| `openai.gpt-5.2` | $20.00 |
-| `openai.gpt-5.2-thinking` | $40.00 |
-| `anthropic.claude-opus-5-5` | $32.00 |
-| `anthropic.claude-opus-5-5-thinking` | $128.00 |
+| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok |
+|---|---|---|
+| `openai.gpt-6-luna` | $0.80 | $2.80 |
+| `openai.gpt-6-luna-thinking` | $3.20 | $11.20 |
+| `google.gemini-3.1-flash-lite` | $2.30 | $8.00 |
+| `openai.gpt-5-mini` | $2.80 | $10.00 |
+| `google.gemini-3.5-flash-lite` | $3.40 | $13.00 |
+| `google.gemini-3.5-flash-lite-thinking` | $13.60 | $52.00 |
+| `google.gemini-3.6-flash` | $6.00 | $21.00 |
+| `google.gemini-3.6-flash-thinking` | $24.00 | $84.00 |
+| `google.gemini-3.7-flash` | $6.00 | $21.00 |
+| `google.gemini-3.7-flash-thinking` | $24.00 | $84.00 |
+| `google.gemini-3.8-flash` | $6.60 | $24.00 |
+| `google.gemini-3.8-flash-thinking` | $26.40 | $96.00 |
+| `openai.gpt-6.1-terra` | $8.00 | $28.00 |
+| `openai.gpt-6.1-terra-thinking` | $32.00 | $112.00 |
+| `google.gemini-3.5-flash` | $14.00 | $48.00 |
+| `google.gemini-3.5-flash-thinking` | $56.00 | $192.00 |
+| `anthropic.claude-sonnet-5-5` | $16.00 | $56.00 |
+| `anthropic.claude-sonnet-5-5-thinking` | $64.00 | $224.00 |
+| `openai.gpt-6.2-sol` | $16.00 | $56.00 |
+| `openai.gpt-6.2-sol-thinking` | $64.00 | $224.00 |
+| `google.gemini-3.1-pro-preview-thinking` | $36.00 | $128.00 |
+| `openai.gpt-5.2` | $20.00 | $70.00 |
+| `openai.gpt-5.2-thinking` | $40.00 | $140.00 |
+| `anthropic.claude-opus-5-5` | $32.00 | $120.00 |
+| `anthropic.claude-opus-5-5-thinking` | $128.00 | $480.00 |
 
 Students:
 
