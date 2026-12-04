@@ -52,6 +52,7 @@ directories.
 | relabel-traces | Dataset → Dataset | `distil dataset relabel-traces-{train,test} <dataset-id>` | same | yes |
 | synthetic-data-generation | Dataset → Dataset | `distil dataset generate-synthetic-data-{train,test} <dataset-id>` | same | yes |
 | teacher-evaluation | TeacherEvaluation | `distil teacher-evaluation create-from-dataset <dataset-id>` | `distil teacher-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | yes |
+| student-evaluation | StudentEvaluation | `distil student-evaluation create-from-dataset [--slm <slm-id>] <dataset-id>` | `distil student-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | job description; config only without `--slm` |
 | model-training | SLM | `distil slm create-from-dataset <dataset-id>` | `distil slm {list,show,status,logs,metrics,download,download-metadata,download-predictions}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `distil deployment create-from-slm <slm-id>`, then `distil inference-endpoint create-from-deployment <deployment-id>`; or `distil inference-endpoint create` with no SLM | `distil deployment {status,logs}`, `distil inference-endpoint {list,show,download-traces}` | no config of its own |
 
@@ -65,7 +66,7 @@ links or downloads, and prints one JSON object or array on stdout:
 - reads and creates print the entity as the API returns it, so `| jq -r .id` reads a new id;
 - deletes print `{"id": ..., "deleted": true}` (`name` for `api-keys delete`), and
   `link-api-key` / `unlink-api-key` print `{"unique_endpoint_name", "api_key_name", "linked"}`;
-- cancels print `{"id": ..., "cancelled": true}`;
+- cancels print `{"id": ..., "cancellation_requested": true}`;
 - downloads print `{"files": [...]}`, the files written;
 - `feedback` prints `{"submitted": true}`.
 
@@ -112,7 +113,7 @@ manage` opens the billing page, https://app.distillabs.ai/billing, in the browse
 adds funds; when no browser opens, it prints the URL.
 
 The commands that start a billed job take `--dry-run`: `teacher-evaluation
-create-from-dataset`, the four `dataset` expand commands (`relabel-traces-*`,
+create-from-dataset`, `student-evaluation create-from-dataset`, the four `dataset` expand commands (`relabel-traces-*`,
 `generate-synthetic-data-*`), `slm create-from-dataset` and `deployment create-from-slm`. It
 prices the job and starts nothing. It combines with `--config` and `--job-description`, so
 price the exact submission:
@@ -217,8 +218,9 @@ parent's config, or from the override; a smoke's override sets it to 128.
 
 ### Overrides
 
-Six creates accept `--config <file>` (`-c`) and `--job-description <file>`: the four expand
-commands, `teacher-evaluation create-from-dataset` and `slm create-from-dataset`. Both flags are
+Seven creates accept `--config <file>` (`-c`) and `--job-description <file>`: the four expand
+commands, `teacher-evaluation create-from-dataset`, `student-evaluation create-from-dataset`
+(`--config` only without `--slm`) and `slm create-from-dataset`. Both flags are
 optional and independent; an omitted one is inherited from the parent. Each file replaces the
 parent's whole (`../platform.md` § Overrides), so read the parent's file, edit it, and send it
 back:
@@ -349,8 +351,8 @@ validation: 94/103 accepted` (`../configuration.md` § LLM validation). The job 
 ### Wait for a job
 
 One loop waits for every job. Save it once as `poll.sh` in the project root and run
-`bash poll.sh <group> <id>`, where `<group>` is `dataset`, `teacher-evaluation`, `slm` or
-`deployment`:
+`bash poll.sh <group> <id>`, where `<group>` is `dataset`, `teacher-evaluation`,
+`student-evaluation`, `slm` or `deployment`:
 
 ```bash
 group=$1
@@ -384,12 +386,13 @@ job is between runs.
 
 ### Cancel a job
 
-A teacher evaluation, a dataset expansion (relabelling or synthetic data generation) or a training
-can be cancelled any time before it finishes. Cancel only when the user asks for it or agrees to
+A teacher evaluation, a student evaluation, a dataset expansion (relabelling or synthetic data
+generation) or a training can be cancelled any time before it finishes. Cancel only when the user asks for it or agrees to
 it: the job's work is lost.
 
 ```bash
 distil teacher-evaluation cancel --force --output json <teacher-evaluation-id>
+distil student-evaluation cancel --force --output json <student-evaluation-id>
 distil dataset cancel --force --output json <dataset-id>
 distil slm cancel --force --output json <slm-id>
 ```
@@ -410,6 +413,7 @@ What each entity produces, and when: `../platform.md` § What each entity produc
 | PreparedTraces | none | `traces download` | none | none |
 | Dataset | `dataset metrics` (byte sizes) | `dataset download` | `dataset download-metadata` | none |
 | TeacherEvaluation | `teacher-evaluation metrics` | none | `teacher-evaluation download-metadata` | `teacher-evaluation download-predictions` |
+| StudentEvaluation | `student-evaluation metrics` | none | `student-evaluation download-metadata` | `student-evaluation download-predictions` |
 | SLM | `slm metrics` | `slm download` | `slm download-metadata` | `slm download-predictions` |
 | Deployment | none | none | none | none |
 

@@ -26,6 +26,9 @@ PreparedTraces ─► Dataset ─► Dataset ─► Dataset … ─┬─► Tea
     job runs and writes a complete new Dataset; the parent is unchanged.
 - A **TeacherEvaluation** and an **SLM** are created from any Dataset; the SLM is trained on
   its `train.jsonl` and scored on its `test.jsonl`.
+- A **StudentEvaluation** is created from a Dataset with test rollout specs and, optionally, an
+  SLM: it rolls out the specs with the SLM's adapter, or with the base student in the Dataset's
+  config when no SLM is given, and scores whether each rollout reached its goal.
 
 A Dataset has at most one parent (`parent_prepared_traces_id` or `parent_dataset_id`), so a
 project is a chain of Datasets, each one expand away from the previous. Every later command
@@ -169,6 +172,7 @@ after signup: whatever is left of it then comes off the balance.
 |---|---|---|---|
 | Teacher evaluation | `teacher_eval_tokens` | The tokens in the test set | The teacher |
 | Rollout teacher evaluation | `rollout_eval_tokens` | One rollout per test rollout spec, at the average tokens of a row | The teacher |
+| Rollout student evaluation | `teacher_eval_tokens` | The judge's tokens: one rollout per test rollout spec, at the average tokens of a row | The judge model (`evaluation.llm_as_a_judge_model_name`) |
 | Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
 | Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
 | Model training, smoke or full | `sft_training_tokens`, `rl_training_tokens` | The train set's tokens times the epochs, split by `tuning.rlvr_dataset_size` | The student's tier |
@@ -277,13 +281,14 @@ in front of the user.
 | PreparedTraces | none | `traces.jsonl` | none: it holds neither |
 | Dataset | train, test and traces size in bytes | all five files, free | free |
 | TeacherEvaluation | teacher score, its predictions | none | free |
+| StudentEvaluation | the student's rollout score, its predictions | none | free |
 | SLM | base and tuned scores, the tuned model's predictions | model tarball | free; also the inference client |
 | Deployment | none | none | none |
 
 Metrics and files answer once that entity's own job reaches `JOB_SUCCESS`. Before that a
 metrics field is null and a download names the job's state and fails. An empty split is an
 empty file and reads `0` in the metrics. Config and job
-description are settled at submission: a TeacherEvaluation or SLM answers within seconds of the
+description are settled at submission: a TeacherEvaluation, StudentEvaluation or SLM answers within seconds of the
 create, so an override can be read back from a running job. A Dataset made by an expand
 answers only once its job succeeds.
 

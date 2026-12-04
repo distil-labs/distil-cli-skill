@@ -218,6 +218,7 @@ submission. See § Overrides.
 | relabel-traces | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: relabel_traces_{train,test}` | same | yes |
 | synthetic-data-generation | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: generate_synthetic_data_{train,test}` | same | yes |
 | teacher-evaluation | TeacherEvaluation | `POST /teacher-evaluations` with `from_dataset_id`, and `evaluation_type: rollout` to roll out the test rollout specs instead of the default `turn_by_turn` | `GET /teacher-evaluations[/<id>]`, `GET /teacher-evaluations/<id>/{status,logs,metrics,download-metadata}` | yes |
+| student-evaluation | StudentEvaluation | `POST /student-evaluations` with `from_dataset_id`, and `slm_id` to evaluate a trained SLM instead of the base student; `evaluation_type` is `rollout` (the only type; `turn_by_turn` answers 501) | `GET /student-evaluations[/<id>]`, `GET /student-evaluations/<id>/{status,logs,metrics,download-metadata}` | job description; config only without `slm_id` |
 | model-training | SLM | `POST /slms/from-datasets`, or `POST /slms` from a staged tarball | `GET /slms[/<id>]`, `GET /slms/<id>/{status,logs,metrics,download,download-metadata}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `POST /deployments/from-slms`, then `POST /inference-endpoints` with the deployment as `primary`; or `POST /inference-endpoints` with no primary | `GET /deployments/<id>/{status,endpoint,logs}`, `DELETE /deployments/<id>`, `GET /inference-endpoints[/<name>]` | no config of its own |
 
@@ -239,7 +240,7 @@ field, `model_client_url`. A PreparedTraces has no config or job description.
 
 `balance()` reads the balance. `price()` posts a billed job's body with `?dry_run=true`,
 which prices it and starts nothing. The billed routes are `POST /teacher-evaluations`,
-`/datasets/from-datasets`, `/slms/from-datasets` and `/deployments/from-slms`. Price the exact body the submission
+`/student-evaluations`, `/datasets/from-datasets`, `/slms/from-datasets` and `/deployments/from-slms`. Price the exact body the submission
 will send, overrides included:
 
 ```python
@@ -545,8 +546,9 @@ from_dataset = [slm["id"] for slm in slms if slm.get("dataset_id") == dataset_id
 
 ### Cancel a job
 
-A teacher evaluation, a dataset expansion (relabelling or synthetic data generation) or a training
-can be cancelled any time before it finishes, with `POST /teacher-evaluations/<id>/cancel`,
+A teacher evaluation, a student evaluation, a dataset expansion (relabelling or synthetic data
+generation) or a training can be cancelled any time before it finishes, with
+`POST /teacher-evaluations/<id>/cancel`, `POST /student-evaluations/<id>/cancel`,
 `POST /datasets/<id>/cancel` or `POST /slms/<id>/cancel`. Cancel only when the user asks for it
 or agrees to it: the job's work is lost.
 
@@ -574,6 +576,7 @@ empty split as an empty file. Which outputs each entity produces, and the condit
 | PreparedTraces | none | `traces_url` | none | none |
 | Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`, free | free | `/sample`: up to 128 train rows |
 | TeacherEvaluation | `teacher_performance`, `predictions_download_url` | none | free | none |
+| StudentEvaluation | `student_performance`, `predictions_download_url` | none | free | none |
 | SLM | `base_model_performance`, `tuned_model_performance`, `predictions_download_url` | `model_url`, `config_url` | free; also `model_client_url` | none |
 | Deployment | none | none | none | none |
 

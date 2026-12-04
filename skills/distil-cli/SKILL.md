@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "16.6.0"
+  version: "16.7.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -13,7 +13,7 @@ description: >
   score is low, what now", "train an OCR model on my scans", or "keep iterating until the model
   is as good as it gets". Also
   activate for distil labs lookups: distil CLI commands (distil auth, traces, dataset,
-  teacher-evaluation, slm, deployment, inference-endpoint, api-keys, access-token), the distil
+  teacher-evaluation, student-evaluation, slm, deployment, inference-endpoint, api-keys, access-token), the distil
   labs REST API, config.yaml parameters, supported student and teacher models, evaluation
   metrics, or moving a seed dataset or training dataset into a Dataset.
 ---
@@ -92,7 +92,8 @@ name.
   noise that applies to it, and say which noise you used (`references/evaluation-metrics.md`
   § Verdicts).
 - **Cancel a job only on the user's say-so, except your own mistakes in Phase 4.** A submitted
-  teacher evaluation, dataset expansion or training can be cancelled until it finishes
+  teacher evaluation, student evaluation, dataset expansion or training can be cancelled until it
+  finishes
   (`references/execution/cli.md` § Cancel a job); a cancel soon after submitting is refunded
   (`references/platform.md` § Billing). Offer it when a submission turns out wrong or a job stays
   pending. Inside Phase 4, where the user is not involved, cancel your own submission as soon as

@@ -134,6 +134,36 @@ there. Always pass the path into the run's `output/`
   alone comes with `distil slm download-metadata` (`../references/execution/cli.md` § Fetch model
   artifacts).
 
+## Rollout student evaluation
+
+When the Dataset has test rollout specs, the student can also be scored on rollouts: it plays
+the assistant in a simulated dialogue for each spec, and the judge scores whether the dialogue
+reached its goal. `--slm` evaluates the trained adapter; without it, the base student in the
+Dataset's config is evaluated, which gives the floor:
+
+```bash
+distil student-evaluation create-from-dataset --dry-run --slm <slm-id> <dataset-id>
+distil student-evaluation create-from-dataset --slm <slm-id> <dataset-id>
+distil student-evaluation create-from-dataset <dataset-id>   # base student
+```
+
+Wait with `bash poll.sh student-evaluation <student-evaluation-id>`
+(`../references/execution/cli.md` § Wait for a job).
+
+- With `--slm` the job runs with the SLM's own config; `--config` is refused, and
+  `--job-description` still replaces the Dataset's.
+- `--evaluation-type` takes only `rollouts`, the default. Turn-by-turn student evaluation is not
+  available; the turn-by-turn scores are `distil slm metrics`.
+- A Dataset without `test_rollout_specs.jsonl` is refused with
+  `A student evaluation needs a Dataset with test_rollout_specs.jsonl.`
+- `status`, `logs`, `cancel`, `metrics`, `download-predictions` and `download-metadata` work as
+  for a teacher evaluation, under `distil student-evaluation`. `metrics --output json` gives
+  `student_performance` as `{"rollout-goal-reached": <0..1>}`; compare it with the teacher's
+  rollout evaluation on the same Dataset.
+- It is charged for the judge's tokens as `teacher_eval_tokens` at the judge model's price
+  (`../references/platform.md` § Billing), so `--dry-run` shows them as `Teacher Evaluation
+  Tokens`, with the judge model in brackets.
+
 ## Step 6: Read the output
 
 Read the primary metric from the run log header for the base and the tuned student, or run the
