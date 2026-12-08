@@ -10,12 +10,14 @@ input-dir/
 ├── job_description.json        # task definition (../job-description.md)
 ├── train.jsonl                 # training rows the user supplied (optional; relabelling and generation add the rest)
 ├── test.jsonl                  # held-out test rows (optional)
-└── traces.jsonl                # production traces (optional; ../data-preparation/traces.md)
+├── traces.jsonl                # production traces (optional; ../data-preparation/traces.md)
+└── tools.py                    # the code of the job's tools, for rollout simulation (optional; ../../protocols/port-tools-py.md)
 ```
 
-The same five files are what every Dataset on the platform holds and what `dataset download`
-writes, so a downloaded directory is accepted unchanged by `dataset create --data`. The config
-and the job description are required. Each data file is optional: a missing one is an empty
+The same files are what every Dataset on the platform holds (`tools.py` only when the job has
+one) and what `dataset download` writes, so a downloaded directory is accepted unchanged by
+`dataset create --data`. `tools.py` is uploaded only with `--data`: it has no per-file flag.
+The config and the job description are required. Each data file is optional: a missing one is an empty
 split, and the expand operations fill the empty ones (`../platform.md` § The expand
 operations). All data files are JSONL.
 

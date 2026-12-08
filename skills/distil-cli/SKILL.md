@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "16.8.0"
+  version: "16.9.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -10,8 +10,9 @@ description: >
   and deploying and evaluating it. Activate for phrasings like "build a model for X", "replace
   our GPT calls with a small model", "train a student model", "build a test set from my
   traces", "run a teacher eval", "generate synthetic data", "add more training data", "the
-  score is low, what now", "train an OCR model on my scans", or "keep iterating until the model
-  is as good as it gets". Also
+  score is low, what now", "train an OCR model on my scans", "port my tools to tools.py",
+  "write a tools.py for my tools", or "keep iterating until the model is as good as it gets".
+  Also
   activate for distil labs lookups: distil CLI commands (distil auth, traces, dataset,
   teacher-evaluation, student-evaluation, slm, deployment, inference-endpoint, api-keys, access-token), the distil
   labs REST API, config.yaml parameters, supported student and teacher models, evaluation
@@ -54,7 +55,8 @@ context reset.
 ## The data model
 
 One entity holds the data: the **Dataset**, with `config.yaml`, `job_description.json`,
-`traces.jsonl`, `train.jsonl` and `test.jsonl` (any data file may be empty). A Dataset is
+`traces.jsonl`, `train.jsonl` and `test.jsonl` (any data file may be empty), and `tools.py`
+when the job has one. A Dataset is
 uploaded, created from a traces object, or produced from another Dataset by one of four expand
 operations: relabel traces into the test or the train split, or generate synthetic rows into the
 test or the train split. Each expand creates a new Dataset whose parent is the previous one, so
@@ -245,6 +247,7 @@ improving the model" enters at Phase 4 when Phases 0–3 are done. If a needed o
 - **A lookup** (a config parameter, a command, a metric, a model) → the reference in the file
   map below.
 - **One model for many system prompts** → `references/variable-system-prompts.md`.
+- **Porting tool code to `tools.py` for rollout simulation** → `protocols/port-tools-py.md`.
 - **A seed dataset, a training dataset, or a command that exits 1 naming another command** →
   `references/migrating-old-entities.md`.
 
@@ -262,6 +265,7 @@ improving the model" enters at Phase 4 when Phases 0–3 are done. If a needed o
 | `protocols/blind-review.md` | verifying new rows with independent subagents |
 | `protocols/error-analysis.md` | reading a model's (or the teacher's) errors to find what to change |
 | `protocols/run-log.md` | the project directory, the run log, lineage and ledger; resuming |
+| `protocols/port-tools-py.md` | porting the user's tool code to `tools.py` for rollout simulation |
 | `operations/create-dataset.md` | uploading files, or creating a Dataset from traces |
 | `operations/relabel-traces.md` | one relabelling run into the test or train split |
 | `operations/generate-synthetic-data.md` | one synthetic generation run into the test or train split |
@@ -286,6 +290,9 @@ improving the model" enters at Phase 4 when Phases 0–3 are done. If a needed o
 | `references/deployment.md` | model artifacts, the inference client, local serving |
 | `references/inference-endpoints.md` | endpoints: collecting and serving, lifetime, keys, records |
 | `references/migrating-old-entities.md` | moving old seed or training datasets into a Dataset |
+| `references/tools-py-contract.md` | the rules a `tools.py` follows |
+| `references/tools-py-porting.md` | layout and shims of a port |
+| `references/tools-py-example.md` | a worked port, with its three approvals |
 | `references/execution/README.md` | installing the CLI, signing in, choosing the backend |
 | `references/execution/cli.md` | every `distil` command |
 | `references/execution/backend-api.md` | every REST API request |

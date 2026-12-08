@@ -1,10 +1,10 @@
 # Operation: Create a Dataset
 
 Creates a Dataset without running a job, in one of two ways: upload a prepared directory
-(`config.yaml`, `job_description.json` and any of `train.jsonl`, `test.jsonl`, `traces.jsonl`),
-or create a traces object and a Dataset from it with a config and a job description. The new
-Dataset has no parent Dataset; every later expand, evaluation and training starts from a chain
-that begins here (`../references/platform.md` § Entities and jobs).
+(`config.yaml`, `job_description.json`, any of `train.jsonl`, `test.jsonl`, `traces.jsonl`, and
+`tools.py` when the job has one), or create a traces object and a Dataset from it with a config
+and a job description. The new Dataset has no parent Dataset; every later expand, evaluation
+and training starts from a chain that begins here (`../references/platform.md` § Entities and jobs).
 
 | | |
 |---|---|
@@ -34,6 +34,7 @@ dataset-uploads/<name>/          # the directory uploaded, exactly as sent
 ├── config.yaml
 ├── job_description.json
 ├── train.jsonl, test.jsonl, traces.jsonl   # any subset
+├── tools.py                      # optional; uploaded only with --data, no per-file flag
 └── run.md                        # the command, the new id, the row counts
 ```
 

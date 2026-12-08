@@ -75,6 +75,7 @@ DATASET_FIELDS = {
     "train_data": "train_data_jsonl",
     "test_data": "test_data_jsonl",
     "traces": "traces_jsonl",
+    "tools_py": "tools_py",
 }
 PREPARED_TRACES_FIELDS = {"traces_jsonl": "traces_jsonl"}
 SLM_FIELDS = {"model": "model_tar", "config": "config_yaml"}
@@ -295,7 +296,7 @@ once. The trace file's shape must match `trace_processing.observation_format` in
 
 From files on disk (`../data-preparation/overview.md`), staged file by file. `config` and
 `job_description` are required; stage any of `train_data`, `test_data` and `traces`, and leave
-out the ones the user does not have:
+out the ones the user does not have. Stage `tools_py` when the job has a `tools.py`:
 
 ```python
 body = stage(
@@ -306,6 +307,7 @@ body = stage(
         "train_data": "train.jsonl",
         "test_data": "test.jsonl",
         # "traces": "traces.jsonl",
+        # "tools_py": "tools.py",
     },
     DATASET_FIELDS,
 )
@@ -567,14 +569,15 @@ submitting it is refunded in full (`../platform.md` § Billing). Deployments can
 ## Output layout
 
 Nothing is fetched by object-storage path. Outputs arrive either as JSON in the response or as
-presigned URLs. A `/download` route returns one URL per file; a Dataset returns all five, an
-empty split as an empty file. Which outputs each entity produces, and the conditions on them:
-`../platform.md` § What each entity produces.
+presigned URLs. A `/download` route returns one URL per file; a Dataset returns one per file it
+holds, an empty split as an empty file, and `tools_py_url` only when it has a `tools.py`. Which
+outputs each entity produces, and the conditions on them: `../platform.md` § What each entity
+produces.
 
 | Entity | `/metrics` | `/download` | `/download-metadata` | Other |
 |---|---|---|---|---|
 | PreparedTraces | none | `traces_url` | none | none |
-| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`, free | free | `/sample`: up to 128 train rows |
+| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`, and `tools_py_url` when it has a `tools.py`, free | free | `/sample`: up to 128 train rows |
 | TeacherEvaluation | `teacher_performance`, `predictions_download_url` | none | free | none |
 | StudentEvaluation | `student_performance`, `predictions_download_url` | none | free | none |
 | SLM | `base_model_performance`, `tuned_model_performance`, `predictions_download_url` | `model_url`, `config_url` | free; also `model_client_url` | none |
@@ -589,6 +592,8 @@ the entity and its status, because the raw failure (`Invalid URL 'None'`) names 
 download = get(f"/datasets/{dataset_id}/download")
 for field, name in [("train_data_url", "train.jsonl"), ("test_data_url", "test.jsonl"), ("traces_url", "traces.jsonl")]:
     Path(name).write_bytes(requests.get(download[field]).content)
+if download.get("tools_py_url"):
+    Path("tools.py").write_bytes(requests.get(download["tools_py_url"]).content)
 ```
 
 An empty split is an empty file. The rows of a split are the parent's rows followed by the ones

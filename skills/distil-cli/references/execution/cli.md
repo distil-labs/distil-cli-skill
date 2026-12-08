@@ -83,15 +83,15 @@ a directory, and the CLI uploads the files in it by name:
 | Command | Required in `--data <dir>` | Optional |
 |---|---|---|
 | `distil traces upload` | `traces.jsonl` | none |
-| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split |
+| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split. `tools.py`, which has no per-file flag |
 | `distil slm create` | `model.tar`, `config.yaml` | none |
 
 `config.yml` is accepted for `config.yaml`. The per-file flags (`--traces`, `--train`, `--test`,
 `--config`, `--job-description`, `--model`) replace one path each, and combining them with
 `--data` is refused; with per-file flags, `dataset create` needs `--config` and
-`--job-description` and any of the other three. Only the files given are uploaded: the
-platform reads a missing data file as "this Dataset has none of this kind". A file named but
-not found is reported before anything uploads.
+`--job-description` and any of the other three. A `tools.py` travels only with `--data`. Only
+the files given are uploaded: the platform reads a missing data file as "this Dataset has none
+of this kind". A file named but not found is reported before anything uploads.
 
 The download commands write these same names, so a downloaded directory is accepted unchanged
 by `dataset create --data`. That is how a change to the rows is made, since no override reaches
@@ -435,7 +435,7 @@ distil dataset metrics --output json <dataset-id>
 # {"train_data_size_bytes": …, "test_data_size_bytes": …, "traces_size_bytes": …}
 ```
 
-`dataset download` writes all five files; an empty split is an empty file. The rows of a split are the parent's rows followed by the ones the expand
+`dataset download` writes the config, the job description and the three data files, and `tools.py` when the Dataset has one; an empty split is an empty file. The rows of a split are the parent's rows followed by the ones the expand
 added; to see only the new rows, download the parent too and diff.
 
 ## Fetch metrics

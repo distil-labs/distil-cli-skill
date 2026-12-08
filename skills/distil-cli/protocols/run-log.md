@@ -19,7 +19,8 @@ operation or protocol that ran it.
 ├── relabel-traces-<split>/<smoke-N|full-N>/        input/, output/, review/, run.md
 ├── synthetic-data-generation-<split>/<smoke-N|full-N>/   input/, output/, review/, run.md
 ├── model-training/<name>/                  input/, output/, run.md
-└── evaluate-deployment/<name>/             preds/, scores/, run.md
+├── evaluate-deployment/<name>/             preds/, scores/, run.md
+└── tools-py/                               the tools.py port, its test code and output
 ```
 
 A run directory's `run.md` holds what that run needed and produced: the parent Dataset id, the

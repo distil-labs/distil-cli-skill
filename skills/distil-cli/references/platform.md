@@ -16,8 +16,8 @@ PreparedTraces ─► Dataset ─► Dataset ─► Dataset … ─┬─► Tea
 - A **PreparedTraces** holds one `traces.jsonl` and nothing else. It is uploaded, or created
   from an inference endpoint's records. It runs no job.
 - A **Dataset** holds `config.yaml`, `job_description.json`, `train.jsonl`, `test.jsonl` and
-  `traces.jsonl`; any data file can be empty. It is created in three ways, recorded
-  in its `operation`:
+  `traces.jsonl`, and `tools.py` when the job has one; any data file can be empty. It is
+  created in three ways, recorded in its `operation`:
   - `direct_upload`: the files on disk, any subset of the three data files. No job runs.
   - `from_prepared_traces`: a PreparedTraces plus a config and a job description. The traces
     are copied, train and test are empty. No job runs.
@@ -280,7 +280,7 @@ in front of the user.
 | Entity | Metrics | Files | Config + job description |
 |---|---|---|---|
 | PreparedTraces | none | `traces.jsonl` | none: it holds neither |
-| Dataset | train, test and traces size in bytes | all five files, free | free |
+| Dataset | train, test and traces size in bytes | the five files, and `tools.py` when it has one; free | free |
 | TeacherEvaluation | teacher score, its predictions | none | free |
 | StudentEvaluation | the student's rollout score, its predictions | none | free |
 | SLM | base and tuned scores, the tuned model's predictions | model tarball | free; also the inference client |
