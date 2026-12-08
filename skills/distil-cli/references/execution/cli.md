@@ -51,12 +51,15 @@ directories.
 | (job input) | Dataset | `distil dataset create --data <dir>`, or `distil dataset create-from-traces --config <file> --job-description <file> <traces-id>` | `distil dataset {list,show,status,logs,metrics,download,download-metadata}` | the files on disk |
 | relabel-traces | Dataset → Dataset | `distil dataset relabel-traces-{train,test} <dataset-id>` | same | yes |
 | synthetic-data-generation | Dataset → Dataset | `distil dataset generate-synthetic-data-{train,test} <dataset-id>` | same | yes |
-| teacher-evaluation | TeacherEvaluation | `distil teacher-evaluation create-from-dataset <dataset-id>` | `distil teacher-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | yes |
+| rollout-simulation | Dataset → Dataset | `distil dataset rollout-simulation-{train,test} <dataset-id>` | same | yes |
+| teacher-evaluation | TeacherEvaluation | `distil teacher-evaluation create-from-dataset [--evaluation-type turn-by-turn\|rollouts] <dataset-id>` | `distil teacher-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | yes |
 | student-evaluation | StudentEvaluation | `distil student-evaluation create-from-dataset [--slm <slm-id>] <dataset-id>` | `distil student-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | job description; config only without `--slm` |
 | model-training | SLM | `distil slm create-from-dataset [--training-type rollout-rl [--continue-from <slm-id>]] <dataset-id>` | `distil slm {list,show,status,logs,metrics,download,download-metadata,download-predictions}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `distil deployment create-from-slm <slm-id>`, then `distil inference-endpoint create-from-deployment <deployment-id>`; or `distil inference-endpoint create` with no SLM | `distil deployment {status,logs}`, `distil inference-endpoint {list,show,download-traces}` | no config of its own |
 
-Seed datasets and training datasets: `../migrating-old-entities.md`.
+Seed datasets and training datasets: `../migrating-old-entities.md`. A CLI in which
+`rollout-simulation-*` is an unknown command predates it: `../../jobs/rollout-simulation.md`
+§ Step 2.
 
 ### Which commands speak JSON
 
@@ -83,13 +86,13 @@ a directory, and the CLI uploads the files in it by name:
 | Command | Required in `--data <dir>` | Optional |
 |---|---|---|
 | `distil traces upload` | `traces.jsonl` | none |
-| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split. `tools.py`, which has no per-file flag |
+| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split. With `--data` also `tools.py`, `test_rollout_specs.jsonl`, `train_rollout_specs.jsonl` and the two `turn_by_turn_*.jsonl` files, when the directory holds them |
 | `distil slm create` | `model.tar`, `config.yaml` | none |
 
 `config.yml` is accepted for `config.yaml`. The per-file flags (`--traces`, `--train`, `--test`,
 `--config`, `--job-description`, `--model`) replace one path each, and combining them with
 `--data` is refused; with per-file flags, `dataset create` needs `--config` and
-`--job-description` and any of the other three. A `tools.py` travels only with `--data`. Only
+`--job-description` and any of the other three. `tools.py`, the scenario files and the turn-by-turn files travel only with `--data`. Only
 the files given are uploaded: the platform reads a missing data file as "this Dataset has none
 of this kind". A file named but not found is reported before anything uploads.
 
@@ -113,7 +116,7 @@ manage` opens the billing page, https://app.distillabs.ai/billing, in the browse
 adds funds; when no browser opens, it prints the URL.
 
 The commands that start a billed job take `--dry-run`: `teacher-evaluation
-create-from-dataset`, `student-evaluation create-from-dataset`, the four `dataset` expand commands (`relabel-traces-*`,
+create-from-dataset`, `student-evaluation create-from-dataset`, the six `dataset` expand commands (`relabel-traces-*`, `rollout-simulation-*`,
 `generate-synthetic-data-*`), `slm create-from-dataset` and `deployment create-from-slm`. It
 prices the job and starts nothing. It combines with `--config` and `--job-description`, so
 price the exact submission:
@@ -218,7 +221,7 @@ parent's config, or from the override; a smoke's override sets it to 128.
 
 ### Overrides
 
-Seven creates accept `--config <file>` (`-c`) and `--job-description <file>`: the four expand
+Nine creates accept `--config <file>` (`-c`) and `--job-description <file>`: the six expand
 commands, `teacher-evaluation create-from-dataset`, `student-evaluation create-from-dataset`
 (`--config` only without `--slm`) and `slm create-from-dataset`. Both flags are
 optional and independent; an omitted one is inherited from the parent. Each file replaces the
@@ -435,7 +438,7 @@ distil dataset metrics --output json <dataset-id>
 # {"train_data_size_bytes": …, "test_data_size_bytes": …, "traces_size_bytes": …}
 ```
 
-`dataset download` writes the config, the job description and the three data files, and `tools.py` when the Dataset has one; an empty split is an empty file. The rows of a split are the parent's rows followed by the ones the expand
+`dataset download` writes every file the Dataset holds (`../data-preparation/overview.md` § The Dataset directory); an empty split is an empty file. The rows of a split are the parent's rows followed by the ones the expand
 added; to see only the new rows, download the parent too and diff.
 
 ## Fetch metrics

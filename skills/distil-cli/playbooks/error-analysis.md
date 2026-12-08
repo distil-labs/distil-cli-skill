@@ -1,4 +1,4 @@
-# Protocol: Error Analysis
+# Playbook: Error Analysis
 
 Turns a model's predictions into **findings**: named failure modes, counted, each with the step
 that can fix it. Phase 4 runs it after every trained model to scope the next iteration.
@@ -9,8 +9,8 @@ the words of a different label”), not label pairs, so read the errors, not onl
 
 ## Inputs
 
-- the predictions of the model under analysis on the agreed test set (`operations/train-model.md`
-  § Pull the results, or an endpoint run from `operations/evaluate-deployment.md`);
+- the predictions of the model under analysis on the agreed test set (`jobs/train-model.md`
+  § Pull the results, or an endpoint run from `jobs/evaluate-deployment.md`);
 - the teacher's predictions on the same test set (from the Phase 3 teacher evaluations; download
   them once into `teacher-evaluation/<name>/output/` and reuse them);
 - the best model's predictions, from the run log's best ledger row;
@@ -79,6 +79,39 @@ as a scope gap.
 | a kind of input the scope never listed, with few or no test rows | scope gap | add it to the scope and propose new test rows to the user (Phase 3 § Changing the test set later); then train rows for it |
 | the reference looks wrong, or teacher and student agree against it | wrong test label | check the flagged-rows file; report it at the next stop |
 | the judge marks correct answers bad, or the reverse | the measure is wrong | report it at the next stop; once agreed, the judge is not changed |
+
+## Rollout evaluations
+
+When the model was scored on test scenarios, the predictions are whole conversations
+(`jobs/student-evaluation.md` Step 4), and the steps change as follows.
+
+- **Inputs.** The student evaluation's predictions, the agreed teacher's rollout evaluation
+  predictions, and the best model's. Each line holds the scenario it was played from, in
+  `rollout.spec`. Match conversations across files on the scenario's
+  `rollout_specific_user_instructions`, and take each scenario's group from the groups file the
+  run log names.
+- **Step 1.** A conversation is correct when its `rollout-goal-reached` score is 1. Compute the
+  share per scenario group. A conversation in which a simulator failed has no line in the
+  predictions: count the scenarios each file lacks, and compare only scenarios that all files
+  hold.
+- **Step 2.** The same four counts, per scenario. A scenario's outcome also varies between two
+  evaluations of the same model, so a few scenarios moving is noise: look for groups that move.
+- **Step 3.** Read each failed conversation, and how it ended (`rollout.termination_reason`). The
+  judge gives a verdict without reasons, unless the judge model is a reasoning model, so work
+  out yourself what failed. Find the **first turn where the model went wrong**: a question it did not ask, a tool call with a wrong argument, a
+  tool result it misread, an action it claimed but did not make, a policy it skipped, a turn
+  where it gave up. Everything after that turn is a consequence. Compare with the teacher's
+  conversation on the same scenario at that point. Name the failure modes by that first turn.
+- **Step 4.** Use these rows next to the table above:
+
+| What the conversations show | Likely cause | Fix (Phase 4 change) |
+|---|---|---|
+| the teacher reaches the goal; the student goes wrong at one kind of turn | coverage | add scenarios that need that turn |
+| the student starts well and goes wrong after its own earlier slip, which the teacher never makes | the train conversations only show the teacher's path | scenarios in which the user corrects the assistant. Record it as a case for the RL step, when RL is in the plan |
+| the student fails long conversations and passes short ones | the same | the same |
+| the teacher fails the scenario too | the teacher cannot do it, or the scenario cannot be completed | read the scenario first; a broken one is a test-set change for the user |
+| the simulated user behaves unlike a real one, and the model fails because of it | the scenario's user instructions | report it at the next stop: a test-set change |
+| the judge fails a conversation that reached its goal, or the reverse | the measure is wrong | report it at the next stop; once agreed, the judge is not changed |
 
 ## Output: findings
 

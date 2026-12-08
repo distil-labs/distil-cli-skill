@@ -1,0 +1,160 @@
+# Job: Rollout Simulation
+
+Adds simulated conversations to one split. The teacher writes rollout specs (scenarios), and each
+one is played turn by turn: a simulated user, the teacher as the assistant, and the Dataset's
+`tools.py` answering the tool calls. The job writes a new Dataset with three things added to the
+split (`../references/platform.md` § The expand operations); the parent is unchanged:
+
+- the conversations that passed validation, as rows of `<split>.jsonl`;
+- one turn-by-turn row for each assistant turn of those conversations
+  (`turn_by_turn_<split>.jsonl`), which training and turn-by-turn evaluation read;
+- the scenarios they were played from (`<split>_rollout_specs.jsonl`), which rollout
+  evaluations (test split) and rollout RL (train split) read.
+
+| | |
+|---|---|
+| **Called by** | the make-rows playbook with source `rollouts`, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
+| **Needs** | a Dataset whose config sets the split's target above 0 (`synthgen.test_generation_target` defaults to 0, so a run into the test split with an unchanged config adds nothing); `tools.py` when the job description has tools (`../references/tools-py-contract.md`), and no `tools.py` when it has none. The workflow of this skill runs it on `chat-completion` Datasets |
+| **Price** | the dry run prints it. The billing table of `../references/platform.md` has no row for this job yet |
+
+The job does not read traces. Relabelling turns traces into rows (`relabel-traces.md`).
+
+## Settings that control the output
+
+| Setting | File | What it changes |
+|---|---|---|
+| `rollouts.spec_generation_additional_instructions` | `config.yaml` | Instructions for the teacher that writes the scenarios, after the task description: which users, goals and situations to write, and what the records behind the tools should look like. It moves every scenario the same way. The job description's `synthetic_data_generation_instructions` are read too, before these |
+| `synthgen.mutators` | `config.yaml` | The dimensions the scenarios are spread over, one value sampled per scenario, weighted when the mix matters (`../references/mutators.md`). They fit coverage: kinds of conversation, user behaviours, tools, languages. Each scenario records its values in `metadata.mutators` |
+| `rollouts.general_user_simulator_instructions` | `config.yaml` | How the simulated user behaves in every generated scenario: how they write, how much they volunteer, when they stop. The default plays a person who types to an AI assistant. Change it when production users write differently, for example in a voice transcript |
+| `rollouts.spec_validation_instructions` | `config.yaml` | An LLM validator of each generated scenario, before it is played: reject records that contradict the user's story, or goals the tools cannot reach. It reads the scenario and the system prompt, not the tool definitions or `tools.py`, so the instructions have to say what the tools can do. Its model is `rollouts.spec_validation_model_name` |
+| `synthgen.validation_instructions` | `config.yaml` | An LLM validator of each played conversation: reject conversations in which the assistant did something the data should not teach. Its model is the judge model (`evaluation.llm_as_a_judge_model_name`). A scenario is kept only with its conversation, so on the test split this also selects the scenarios |
+| `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | How many conversations the run adds to the split |
+| `rollouts.max_total_turns` | `config.yaml` | The cap on messages in one conversation, user, assistant and tool messages together (default 16). A conversation that reaches it is dropped. The same setting caps the conversations of every rollout evaluation, so a project fixes it once |
+| `base.teacher_model_name` | `config.yaml` | Who plays the assistant, and by default who writes the scenarios and plays the user. `rollouts.spec_generation_model_name` and `rollouts.user_model_name` name other models for those two roles |
+| `synthgen.teacher_temperature` | `config.yaml` | The sampling temperature of the assistant and of the simulated user (default 0.7) |
+| `synthgen.validation_similarity_threshold` | `config.yaml` | How alike two conversations may be before the newer one is dropped as a duplicate (default 0.95) |
+| `base.llm_num_parallel_requests` | `config.yaml` | How many conversations are played at one time |
+| the split's rows | the parent Dataset | Examples for the scenario writer |
+| `tools.py` | the parent Dataset | What every tool call returns. The scenario writer reads it, so that the `initial_state` it writes fits `init_state` |
+
+`task_description` and `tools` are not among them: they define the task and stay fixed. The full
+list of `rollouts` settings: `../references/configuration.md` § rollouts.
+
+## Which conversations are kept
+
+A played conversation becomes rows when all of these hold. The job log counts what each check
+dropped.
+
+- It ended because the user was done. A conversation that ran into `rollouts.max_total_turns`,
+  or in which the assistant failed a turn, is dropped.
+- No simulator failed: the user simulator returned a message every time, and the tools' code
+  could run. A tool that raises or gets wrong arguments does not drop the conversation: the
+  assistant sees the error and the conversation goes on. The conversation is dropped when
+  `init_state` fails, when the state is not plain JSON, when a call changes data outside the
+  state, or when more calls are lost to a timeout or a crash than
+  `rollouts.sandbox.max_call_retries` allows (`../references/tools-py-contract.md`).
+- It is a valid conversation for the task, with at least one assistant turn to train on.
+- It differs enough from the conversations already in the split, in this run and in the other
+  split, so a scenario generated into test never repeats a train conversation, and the reverse.
+- The LLM validator accepts it, when `synthgen.validation_instructions` is set.
+
+Only the scenarios of kept conversations are added to `<split>_rollout_specs.jsonl`. Before a
+generated scenario is played, `init_state` runs on its `initial_state`, and a scenario it fails
+on is skipped.
+
+The run stops early, and still succeeds, when 8 batches in a row keep no conversation or after
+24 hours. It then adds fewer conversations than the target: compare the count (Step 5).
+
+## Working directory
+
+```
+rollout-simulation-<split>/
+├── smoke-1/
+│   ├── input/        # the config and job description sent
+│   ├── output/       # the new Dataset, downloaded, and the parent's split for the diff
+│   ├── review/       # filled by the blind review
+│   └── run.md        # parent id, change tested, price, new Dataset id, result
+├── smoke-2/
+└── full-1/
+```
+
+## Step 1: Prepare the input
+
+The input is a Dataset id. Read its config and job description into `input/`, edit the settings
+for this run, and keep the whole files: an override replaces each file whole
+(`../references/execution/cli.md` § Overrides).
+
+```bash
+distil dataset download-metadata -d rollout-simulation-<split>/smoke-1/input <dataset-id>
+```
+
+A **smoke** is the same override with the split's target set to the smoke size from the run log
+header. A **full run** sends the settings of the last passing smoke with the planned target.
+
+## Step 2: Price it
+
+If the CLI answers that `rollout-simulation-<split>` is an unknown command, it predates the
+command: run `distil update`. If the command is still unknown, price and submit this job through
+the REST API (`../references/execution/backend-api.md` § Rollout simulation), with the same
+config and job description, and do Steps 4 and 5 with the CLI as written.
+
+```bash
+distil dataset rollout-simulation-<split> --dry-run --config <input>/config.yaml \
+  --job-description <input>/job_description.json <dataset-id>
+```
+
+Add the price to the run log's spending and to the run's `run.md`. If the balance does not cover
+the price, the submission would be refused with 402: report both numbers to the user with
+https://app.distillabs.ai/billing.
+
+## Step 3: Submit
+
+Submit on the parent, never on a smoke's Dataset:
+
+```bash
+distil dataset rollout-simulation-<split> --output json --config <input>/config.yaml \
+  --job-description <input>/job_description.json <dataset-id> | jq -r .id
+```
+
+Check the exit code (an error prints `{"error": …}`). Record the new Dataset id in the run log's
+lineage, with the parent, and give the user https://app.distillabs.ai/datasets/<new-id>.
+To stop it before it finishes: `../references/execution/cli.md` § Cancel a job.
+
+## Step 4: Wait and pull
+
+Wait with `bash poll.sh dataset <new-id>` (`../references/execution/cli.md` § Wait for a job).
+On `JOB_FAILURE`, search the log for the first error (`../references/platform.md` § Job status).
+A `tools.py` that fails to load stops the job before any conversation is played. On success,
+download the new Dataset, the parent and the job log into `output/`:
+
+```bash
+distil dataset download -d rollout-simulation-<split>/smoke-1/output/new <new-id>
+distil dataset download -d rollout-simulation-<split>/smoke-1/output/parent <dataset-id>
+distil dataset logs --output json <new-id> | jq -r .logs > rollout-simulation-<split>/smoke-1/output/job.log
+```
+
+## Step 5: Read the output
+
+The new conversations are the lines of `<split>.jsonl` after the parent's, and the new scenarios
+are the lines of `<split>_rollout_specs.jsonl` after the parent's. Both are appended in the same
+order: the first new conversation was played from the first new scenario.
+
+- **Count.** The conversations added against the target. Falling short means the checks above
+  dropped many: the job log says which. Many conversations at the length cap means the
+  simulated user never finishes, or the cap is too low for this task.
+- **The scenarios.** Read a handful of specs. Each needs a user with a clear goal, records in
+  `initial_state` that fit the story, and a goal the tools can reach.
+- **The simulated user.** Read a handful of conversations for the user's side: does the user
+  write like the scenario inventory says, give information only when asked, and stop when the
+  goal is met?
+- **The assistant.** The teacher's turns are what the student learns. Check that it follows the
+  task description and the policies, calls the tools with arguments that fit the records, and
+  claims no action it did not make. Whether each conversation is right is verified by the blind
+  review the calling playbook runs.
+- **Requested slices present.** Count the conversations per mutator value, from
+  `metadata.mutators` of each scenario: a value is a request and can produce nothing.
+- **Tool errors.** Search the tool messages for errors `tools.py` raised. An error production
+  also returns is fine. One that comes from a bug in `tools.py`, or from an `initial_state` the
+  code does not expect, is a defect to fix before the full run.
+
+Record the counts and findings in `run.md` and the run log.

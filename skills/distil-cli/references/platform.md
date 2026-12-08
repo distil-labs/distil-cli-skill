@@ -4,31 +4,35 @@ How the platform behaves. The commands are in `execution/cli.md`.
 
 ## Entities and jobs
 
-Four entities carry the data, and each is created either from files you supply or by running a
+Five entities carry the data, and each is created either from files you supply or by running a
 job over the entity before it:
 
 ```
 PreparedTraces ─► Dataset ─► Dataset ─► Dataset … ─┬─► TeacherEvaluation
- (traces.jsonl)    (traces,   (one expand            └─► SLM ─► Deployment
-                   no rows)    operation each)
+ (traces.jsonl)    (traces,   (one expand            ├─► SLM ─► Deployment
+                   no rows)    operation each)       └─► StudentEvaluation (with or without an SLM)
 ```
 
 - A **PreparedTraces** holds one `traces.jsonl` and nothing else. It is uploaded, or created
   from an inference endpoint's records. It runs no job.
 - A **Dataset** holds `config.yaml`, `job_description.json`, `train.jsonl`, `test.jsonl` and
-  `traces.jsonl`, and `tools.py` when the job has one; any data file can be empty. It is
-  created in three ways, recorded in its `operation`:
-  - `direct_upload`: the files on disk, any subset of the three data files. No job runs.
+  `traces.jsonl`; any data file can be empty. It can also hold `tools.py` and the scenario
+  files `test_rollout_specs.jsonl` and `train_rollout_specs.jsonl`, and the platform adds the
+  turn-by-turn rows it makes from the two splits (`data-preparation/overview.md` § The Dataset
+  directory lists every file). It is created in three ways, recorded in its `operation`:
+  - `direct_upload`: the files on disk, any subset of the data files. No job runs. It is the
+    only way to add `tools.py` or scenarios you wrote.
   - `from_prepared_traces`: a PreparedTraces plus a config and a job description. The traces
     are copied, train and test are empty. No job runs.
   - an **expand operation** on a parent Dataset, one of `relabel_traces_train`,
-    `relabel_traces_test`, `generate_synthetic_data_train`, `generate_synthetic_data_test`. A
-    job runs and writes a complete new Dataset; the parent is unchanged.
+    `relabel_traces_test`, `generate_synthetic_data_train`, `generate_synthetic_data_test`,
+    `rollout_simulation_train`, `rollout_simulation_test`. A job runs and writes a complete new
+    Dataset; the parent is unchanged.
 - A **TeacherEvaluation** and an **SLM** are created from any Dataset; the SLM is trained on
   its `train.jsonl` and scored on its `test.jsonl`.
-- A **StudentEvaluation** is created from a Dataset with test rollout specs and, optionally, an
-  SLM: it rolls out the specs with the SLM's adapter, or with the base student in the Dataset's
-  config when no SLM is given, and scores whether each rollout reached its goal.
+- A **StudentEvaluation** is created from a Dataset with test scenarios and, optionally, an
+  SLM: it plays the scenarios with the SLM's adapter, or with the base student in the Dataset's
+  config when no SLM is given, and scores whether each conversation reached its goal.
 
 A Dataset has at most one parent (`parent_prepared_traces_id` or `parent_dataset_id`), so a
 project is a chain of Datasets, each one expand away from the previous. Every later command
@@ -49,8 +53,13 @@ Each operation reads one Dataset and writes a new one with rows added to one spl
 | `relabel_traces_train` | `trace_processing.num_train_relabelled` traces | relabelled rows in `train.jsonl` |
 | `generate_synthetic_data_test` | the `test.jsonl` rows as examples, traces as context | `synthgen.test_generation_target` synthetic rows in `test.jsonl` |
 | `generate_synthetic_data_train` | the `train.jsonl` rows as examples, traces as context | `synthgen.train_generation_target` synthetic rows in `train.jsonl` |
+| `rollout_simulation_test` | `tools.py`, the `test.jsonl` rows as examples | `synthgen.test_generation_target` simulated conversations in `test.jsonl`, and their scenarios in `test_rollout_specs.jsonl` |
+| `rollout_simulation_train` | `tools.py`, the `train.jsonl` rows as examples | `synthgen.train_generation_target` simulated conversations in `train.jsonl`, and their scenarios in `train_rollout_specs.jsonl` |
 
-Four rules apply to all of them:
+Every expand copies the rest of the parent to the new Dataset unchanged: the other split, the
+config and the job description (unless overridden), `tools.py` and both scenario files. Rollout
+simulation reads no traces and leaves them in the Dataset. Four rules apply to relabelling and
+generation:
 
 - **Each expand removes the traces it used.** A trace is used at most once along a chain, so
   test and train never come from the same trace, and the trace pool shrinks with every expand.
@@ -119,6 +128,8 @@ A smoke run is the job made small, with the same config otherwise:
   `trace_processing.num_{split}_relabelled: 128` on the same parent.
 - **Synthetic data generation smoke**: an override of `synthgen.{split}_generation_target: 128`
   on the same parent.
+- **Rollout simulation smoke**: an override of `synthgen.{split}_generation_target` on the same
+  parent, at the smoke size the project agreed for conversations.
 - **Training smoke**: one epoch (`tuning.num_train_epochs: 1`) on a Dataset uploaded with the
   128 longest train rows and the 32 longest test rows of the Dataset to train on. The rows are
   chosen by length alone, not per class. The longest rows set peak memory, so the smoke checks
@@ -133,7 +144,7 @@ Never continue from a smoke's Dataset: its config carries the smoke values and, 
 it holds a fraction of the rows. The full run, and every expand after it, is submitted on the
 Dataset the smoke was made from, with the planned values.
 
-Teacher evaluation has no smoke run.
+Teacher evaluation, student evaluation and rollout RL have no smoke run.
 
 ## Overrides
 
@@ -280,7 +291,7 @@ in front of the user.
 | Entity | Metrics | Files | Config + job description |
 |---|---|---|---|
 | PreparedTraces | none | `traces.jsonl` | none: it holds neither |
-| Dataset | train, test and traces size in bytes | the five files, and `tools.py` when it has one; free | free |
+| Dataset | train, test and traces size in bytes | every file it holds, free | free |
 | TeacherEvaluation | teacher score, its predictions | none | free |
 | StudentEvaluation | the student's rollout score, its predictions | none | free |
 | SLM | base and tuned scores, the tuned model's predictions | model tarball | free; also the inference client |

@@ -1,4 +1,4 @@
-# Operation: Relabel Traces
+# Job: Relabel Traces
 
 Turns traces into rows of one split. The job takes `trace_processing.num_{split}_relabelled`
 traces from the parent Dataset, optionally filters them for relevance, has a teacher (or a
@@ -8,7 +8,7 @@ operations). The parent is unchanged.
 
 | | |
 |---|---|
-| **Called by** | the make-rows protocol, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
+| **Called by** | the make-rows playbook, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
 | **Price** | the relabelled traces times their average tokens, once per teacher in the committee, at each relabelling teacher's price (`../references/platform.md` § Billing) |
 
 ## Settings that control the output
@@ -136,7 +136,7 @@ relabelled, so diff against the parent's split to isolate them.
 - **Correctness.** Valid rows in the right format, and relabelled answers that are correct under
   the job description and better than the originals where they differ. Read a handful of traces
   and their rows side by side. Label correctness is verified by the blind review the calling
-  protocol runs; this check catches format and gross errors.
+  playbook runs; this check catches format and gross errors.
 - **Distribution against the traces.** Length (characters, or turns), topic coverage and style.
   Watch for filtering that dropped whole categories.
 

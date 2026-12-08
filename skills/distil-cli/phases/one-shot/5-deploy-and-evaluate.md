@@ -5,7 +5,7 @@
 | **Input** | the best model (Phase 4); the test set; the production inference settings |
 | **Output** | the best model's scores with production settings, against the other setups; a serving endpoint or a local deployment, if the user decides to serve |
 | **Gate** | the user decides whether to serve |
-| **Uses** | `operations/evaluate-deployment.md`, `operations/inference-endpoint.md`, `operations/local-deployment.md` |
+| **Uses** | `jobs/evaluate-deployment.md`, `jobs/inference-endpoint.md`, `jobs/local-deployment.md` |
 
 The platform scores a model under its own settings. Production calls it with the application's
 system prompt, sampling and token limit, so the score that matters is measured the same way.
@@ -17,7 +17,7 @@ how to call the model (system prompt, thinking, JSON mode for JSON tasks, tools)
 user how the application will call it: the system prompt it sends, temperature, the maximum
 number of new tokens. Keep the client's request settings unless the user's setup needs otherwise;
 adapting the client is fine. Deploy the best model and run the
-test set through it with those settings (`operations/evaluate-deployment.md`). Run any other
+test set through it with those settings (`jobs/evaluate-deployment.md`). Run any other
 evaluation data the user has the same way.
 
 Check two things before reading the scores:
@@ -36,13 +36,14 @@ modes of the last error analysis). Use absolute scores for every setup.
 
 ## Step 3: Serve
 
-◆ The user decides whether to serve the model.
+◆ The user decides whether to serve the model. A model below the production baseline is not
+served: say so, with both scores.
 
-- **Serving endpoint** (`operations/inference-endpoint.md`): the student as primary, the
+- **Serving endpoint** (`jobs/inference-endpoint.md`): the student as primary, the
   production model (or the fallback chosen for the evaluation) as fallback. Every request must
   carry the system prompt the model was trained with. The evaluation's deployment has usually
   timed out by now, which is normal: serving starts a new deployment, at its usual price.
-- **The user's GPU** (`operations/local-deployment.md`).
+- **The user's GPU** (`jobs/local-deployment.md`).
 
 ## The next cycle
 

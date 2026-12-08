@@ -76,6 +76,10 @@ DATASET_FIELDS = {
     "test_data": "test_data_jsonl",
     "traces": "traces_jsonl",
     "tools_py": "tools_py",
+    "test_rollout_specs": "test_rollout_specs_jsonl",
+    "train_rollout_specs": "train_rollout_specs_jsonl",
+    "turn_by_turn_train": "turn_by_turn_train_jsonl",
+    "turn_by_turn_test": "turn_by_turn_test_jsonl",
 }
 PREPARED_TRACES_FIELDS = {"traces_jsonl": "traces_jsonl"}
 SLM_FIELDS = {"model": "model_tar", "config": "config_yaml"}
@@ -218,6 +222,7 @@ submission. See § Overrides.
 | (job input) | Dataset | `POST /datasets` from staged files, or `POST /datasets/from-prepared-traces` with a config and a job description inline | `GET /datasets[/<id>]`, `GET /datasets/<id>/{status,logs,metrics,sample,download,download-metadata}` | staged files only |
 | relabel-traces | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: relabel_traces_{train,test}` | same | yes |
 | synthetic-data-generation | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: generate_synthetic_data_{train,test}` | same | yes |
+| rollout-simulation | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: rollout_simulation_{train,test}` | same | yes |
 | teacher-evaluation | TeacherEvaluation | `POST /teacher-evaluations` with `from_dataset_id`, and `evaluation_type: rollout` to roll out the test rollout specs instead of the default `turn_by_turn` | `GET /teacher-evaluations[/<id>]`, `GET /teacher-evaluations/<id>/{status,logs,metrics,download-metadata}` | yes |
 | student-evaluation | StudentEvaluation | `POST /student-evaluations` with `from_dataset_id`, and `slm_id` to evaluate a trained SLM instead of the base student; `evaluation_type` is `rollout` (the only type; `turn_by_turn` answers 501) | `GET /student-evaluations[/<id>]`, `GET /student-evaluations/<id>/{status,logs,metrics,download-metadata}` | job description; config only without `slm_id` |
 | model-training | SLM | `POST /slms/from-datasets`, or `POST /slms` from a staged tarball | `GET /slms[/<id>]`, `GET /slms/<id>/{status,logs,metrics,download,download-metadata}` | yes |
@@ -296,7 +301,10 @@ once. The trace file's shape must match `trace_processing.observation_format` in
 
 From files on disk (`../data-preparation/overview.md`), staged file by file. `config` and
 `job_description` are required; stage any of `train_data`, `test_data` and `traces`, and leave
-out the ones the user does not have. Stage `tools_py` when the job has a `tools.py`:
+out the ones the user does not have. For simulated conversations, also stage `tools_py` and the
+scenario files `test_rollout_specs` and `train_rollout_specs`. A downloaded Dataset also has
+`turn_by_turn_train` and `turn_by_turn_test`: stage them again unchanged, and leave one out when
+you edited its split, so that the platform rebuilds it (`../data-preparation/overview.md`):
 
 ```python
 body = stage(
@@ -308,6 +316,8 @@ body = stage(
         "test_data": "test.jsonl",
         # "traces": "traces.jsonl",
         # "tools_py": "tools.py",
+        # "test_rollout_specs": "test_rollout_specs.jsonl",
+        # "train_rollout_specs": "train_rollout_specs.jsonl",
     },
     DATASET_FIELDS,
 )
@@ -341,7 +351,7 @@ point, because the parent's files are already on the platform.
 
 ### Relabel traces
 
-One route runs all four expand operations, relabelling and generation alike (`../platform.md` § The expand operations). The body names the parent
+One route runs all six expand operations, relabelling, generation and rollout simulation alike (`../platform.md` § The expand operations). The body names the parent
 and the operation; the new Dataset's `parent_dataset_id` is the parent and its `operation` is
 the one sent:
 
@@ -388,6 +398,22 @@ The smoke's Dataset is a side branch; the full run is posted on the same parent.
 a config that fails validation, 404 for a missing parent, 409 for a parent whose job has not
 succeeded, 402 when the balance does not cover the job (§ Billing). A job that fails validation of the Dataset it produced
 ends in `JOB_FAILURE` with the cause in the log.
+
+### Rollout simulation
+
+The same route and body with `operation: rollout_simulation_train` or `rollout_simulation_test`.
+The target is `synthgen.{split}_generation_target`, counted in conversations, and the parent
+needs `tools.py` when the job description has tools (`../../jobs/rollout-simulation.md`):
+
+```python
+config = config_of("datasets", dataset_id)
+config["synthgen"]["train_generation_target"] = 40
+
+body = {"from": dataset_id, "operation": "rollout_simulation_train", "config": config}
+estimate = price("/datasets/from-datasets", body)
+smoke_id = post("/datasets/from-datasets", body)["id"]
+poll("datasets", smoke_id)
+```
 
 ### Overrides
 
@@ -569,15 +595,15 @@ submitting it is refunded in full (`../platform.md` § Billing). Deployments can
 ## Output layout
 
 Nothing is fetched by object-storage path. Outputs arrive either as JSON in the response or as
-presigned URLs. A `/download` route returns one URL per file; a Dataset returns one per file it
-holds, an empty split as an empty file, and `tools_py_url` only when it has a `tools.py`. Which
+presigned URLs. A `/download` route returns one URL per file; a Dataset returns one for every
+file it holds, an empty split as an empty file, and `null` for a file it does not hold. Which
 outputs each entity produces, and the conditions on them: `../platform.md` § What each entity
 produces.
 
 | Entity | `/metrics` | `/download` | `/download-metadata` | Other |
 |---|---|---|---|---|
 | PreparedTraces | none | `traces_url` | none | none |
-| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`, and `tools_py_url` when it has a `tools.py`, free | free | `/sample`: up to 128 train rows |
+| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`; and when it holds the file, `tools_py_url`, `test_rollout_specs_url`, `train_rollout_specs_url`, `turn_by_turn_train_url`, `turn_by_turn_test_url`; free | free | `/sample`: up to 128 train rows |
 | TeacherEvaluation | `teacher_performance`, `predictions_download_url` | none | free | none |
 | StudentEvaluation | `student_performance`, `predictions_download_url` | none | free | none |
 | SLM | `base_model_performance`, `tuned_model_performance`, `predictions_download_url` | `model_url`, `config_url` | free; also `model_client_url` | none |
@@ -592,8 +618,16 @@ the entity and its status, because the raw failure (`Invalid URL 'None'`) names 
 download = get(f"/datasets/{dataset_id}/download")
 for field, name in [("train_data_url", "train.jsonl"), ("test_data_url", "test.jsonl"), ("traces_url", "traces.jsonl")]:
     Path(name).write_bytes(requests.get(download[field]).content)
-if download.get("tools_py_url"):
-    Path("tools.py").write_bytes(requests.get(download["tools_py_url"]).content)
+optional_files = [
+    ("tools_py_url", "tools.py"),
+    ("test_rollout_specs_url", "test_rollout_specs.jsonl"),
+    ("train_rollout_specs_url", "train_rollout_specs.jsonl"),
+    ("turn_by_turn_train_url", "turn_by_turn_train.jsonl"),
+    ("turn_by_turn_test_url", "turn_by_turn_test.jsonl"),
+]
+for field, name in optional_files:
+    if download.get(field):
+        Path(name).write_bytes(requests.get(download[field]).content)
 ```
 
 An empty split is an empty file. The rows of a split are the parent's rows followed by the ones

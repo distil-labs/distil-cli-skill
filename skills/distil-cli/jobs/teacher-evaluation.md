@@ -1,4 +1,4 @@
-# Operation: Teacher Evaluation
+# Job: Teacher Evaluation
 
 Runs one model as the teacher on every row of a Dataset's test split and scores its answers with
 the project's metrics. The evaluation is zero-shot: the model answers each test row with its
@@ -30,23 +30,36 @@ There is no smoke run: each run is a complete evaluation on the full test split.
 ## Rollout evaluation
 
 `--evaluation-type` on `create-from-dataset` picks what the model is evaluated on. The default,
-`turn-by-turn`, evaluates the test split one assistant turn at a time. `rollouts` rolls out the
-Dataset's `test_rollout_specs.jsonl` instead: the model plays the assistant in a simulated dialogue
-for each spec, and the judge, with the project's `llm_as_a_judge_instructions`, scores whether the
-dialogue reached the spec's goal. A dialogue in which the user simulator or the tool simulator
-(running the Dataset's `tools.py`) failed is left out of the score, since the failure is not the
-model's. A dialogue the model failed in, or that ran out of turns, is judged like any other. A
-Dataset without test rollout specs is refused with
-`A rollout teacher evaluation needs a Dataset with test_rollout_specs.jsonl.`
+`turn-by-turn`, evaluates the test split one assistant turn at a time. `rollouts` plays the
+Dataset's test scenarios (`test_rollout_specs.jsonl`, `../references/rollout-specs.md`) instead:
+the model plays the assistant in a simulated conversation for each scenario, and the judge, with
+the project's `llm_as_a_judge_instructions`, scores whether the conversation reached the
+scenario's goal (`../references/evaluation-metrics.md` § Rollout evaluations). A conversation in
+which the user simulator failed or the tools' code (the Dataset's `tools.py`) could not run is
+left out of the score, since the failure is not the model's. A conversation the model failed in,
+or that reached the length cap, is judged like any other. A Dataset without test scenarios is
+refused with `A rollout teacher evaluation needs a Dataset with test_rollout_specs.jsonl.`
 
 A rollout evaluation follows the steps below, with `--evaluation-type rollouts` added to the
-`create-from-dataset` commands in Step 2 and Step 3. It is priced per test rollout spec under
-`rollout_eval_tokens`, so its dry run gives a different price from a turn-by-turn one. Its
-`teacher_performance` holds one score, `rollout-goal-reached` (0 to 1), which is its primary
-metric; the turn-by-turn metrics below do not apply. Each line of its predictions file is one
-rollout: `rollout` (the dialogue), `judge-input`, `judge-output` and its `rollout-goal-reached`
-score, so the judge check reads `judge-output` against the dialogue. `distil teacher-evaluation
-show` prints the type of an existing evaluation.
+`create-from-dataset` commands in Step 2 and Step 3, and with these differences:
+
+- **The input.** It reads the test scenarios and `tools.py`, not the test rows, so the test split
+  may have no rows.
+- **The settings.** The simulated user is `rollouts.user_model_name`, which follows
+  `base.teacher_model_name` when the config does not name it. To compare several models, the
+  config must name the user simulator, so that all of them talk to the same one. The length cap
+  is `rollouts.max_total_turns` (`../references/configuration.md` § rollouts).
+- **The price.** It is priced per test scenario under `rollout_eval_tokens`, so its dry run gives
+  a different price from a turn-by-turn one.
+- **The score.** Its `teacher_performance` holds one score, `rollout-goal-reached` (0 to 1),
+  which is its primary metric; the turn-by-turn metrics below do not apply.
+- **The predictions.** One line per judged conversation: `rollout` (the scenario under
+  `rollout.spec`, the conversation, and how it ended under `rollout.termination_reason`),
+  `judge-input`, `judge-output` and its `rollout-goal-reached` score. The judge replies with a
+  score and no explanation, so the judge check reads the score against the conversation.
+  Conversations that were left out have no line.
+
+`distil teacher-evaluation show` prints the type of an existing evaluation.
 
 ## Working directory
 

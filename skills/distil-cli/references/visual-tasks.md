@@ -14,20 +14,21 @@ visual task: first the changes phase by phase, then the facts they rely on (§ W
 Synthetic data generation is not available: `Synthetic data generation does not support visual
 tasks (base.visual_task=true): the generators cannot produce images`. Every row comes from a
 relabelled trace or from the user's own rows. Mutators, `synthetic_data_generation_instructions`
-and generation targets do not apply, and neither do tools. The rest of the workflow runs as
+and generation targets do not apply, and neither do tools. A visual task is always built on the
+one-shot track. The rest of the workflow runs as
 written, with these changes.
 
-| Phase or protocol | Change |
+| Phase or playbook | Change |
 |---|---|
 | Phase 0 | Read this page before the first upload. The first config sets `base.task: question-answering`, `base.visual_task: true`, `trace_processing.observation_format: openai_messages_with_images` and a vision model in every role (§ Models); the create fails otherwise. Upload a sample first and price it with `--dry-run` (§ Data format). The production traces come as a traces file (Entry B): Entry A is not confirmed for images (§ Deployment). When several images come from one source, split the traces by source before the upload (§ Splitting by source) |
 | Phase 1 | The input inventory lists the kinds of images (scans, photos, screenshots), their quality and resolution, and what text comes with them. Facts the image cannot show go in the user text (§ Data format) |
 | Phase 2 | Every teacher and judge role, and the student, are vision models (§ Models). The judge sees the images (§ Evaluation). The agreed sizes are counts of traces: how many for the test set and how many for training |
 | Phase 3 | A gap is filled with more traces of that kind: upload a Dataset with the current test rows and the new traces, and relabel them into the test split. Without such traces, the gap is recorded as a known blind spot. There are no per-gap generation settings |
-| `../protocols/make-rows.md` | Only source `traces` applies. Where a fix table points to source `synthgen` for a missing kind of input, ask the user for traces of that kind instead. Read the reviewed rows next to their images |
-| `../protocols/blind-review.md` | The reviewers must see the images: save each image in a batch as a file, and give each reviewer the file paths with the row numbers |
+| `../playbooks/make-rows.md` | Only source `traces` applies. Where a fix table points to source `synthgen` for a missing kind of input, ask the user for traces of that kind instead. Read the reviewed rows next to their images |
+| `../playbooks/blind-review.md` | The reviewers must see the images: save each image in a batch as a file, and give each reviewer the file paths with the row numbers |
 | Phase 4 | See below |
-| `../protocols/error-analysis.md` | Before attributing an error to the student, compare a few failed predictions with their images at 1024 pixels on the long side: detail lost at that size needs cropping (§ Training), not more rows. A coverage fix is more traces of that kind, not a mutator value |
-| Phase 5 | Step 1: until hosted image serving is confirmed (§ Deployment), the final scores are the platform's student evaluation, or a run against a local vLLM server with the extra flag; requests carry the images as content parts. Step 3: serving through an endpoint needs the same confirmation. The next cycle: new images come from files, not from the endpoint's records |
+| `../playbooks/error-analysis.md` | Before attributing an error to the student, compare a few failed predictions with their images at 1024 pixels on the long side: detail lost at that size needs cropping (§ Training), not more rows. A coverage fix is more traces of that kind, not a mutator value |
+| Phase 5 | Step 1: until hosted image serving is confirmed (§ Deployment), the final scores are the ones the training job reports for the tuned student, or a run against a local vLLM server with the extra flag; requests carry the images as content parts. Step 3: serving through an endpoint needs the same confirmation. The next cycle: new images come from files, not from the endpoint's records |
 
 **Phase 4 without generation.** Every train row is a relabelled trace. Iteration 1 relabels the
 first-train-set size agreed in Phase 2, not every trace: when there are far more traces than the
@@ -134,7 +135,7 @@ something image-specific in the user text, such as an id the application also se
   the region that matters, in the traces and in production alike.
 - **Response length.** A full-page transcription or a JSON record is long: raise
   `tuning.max_completion_length` above the longest response (`configuration.md` § tuning), or
-  student evaluation truncates it.
+  the scoring of the student after training truncates it.
 
 ## Evaluation
 
@@ -152,7 +153,7 @@ page with one wrong word from a perfect one; ask for a graded score when small e
   `--enable-tower-connector-lora` (`deployment.md` § Serving locally).
 - **Requests.** `model_client.py` sends the conversation unchanged, so build each user message
   as content parts: a text part, then one `image_url` part per image, as data URIs. That is the
-  shape student evaluation sends. A test row's `images` key is not understood by the server:
+  shape the scoring of the student after training sends. A test row's `images` key is not understood by the server:
   convert it before sending a test row.
 - **Hosted endpoints.** Serving image requests through an inference endpoint is not documented
   yet: confirm it with the distil labs team before planning on it.

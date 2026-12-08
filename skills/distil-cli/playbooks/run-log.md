@@ -1,4 +1,4 @@
-# Protocol: The Run Log
+# Playbook: The Run Log
 
 The run log is the project's state. Phases do not link to each other; they read what earlier
 phases wrote here and write their own outputs back. It is also how work resumes after a context
@@ -8,7 +8,7 @@ it as things happen, not at the end.
 ## The project directory
 
 One directory per model, named after it. Every job gets its own run directory under the
-operation or protocol that ran it.
+job or playbook that ran it.
 
 ```
 <model-name>/
@@ -18,9 +18,12 @@ operation or protocol that ran it.
 ├── teacher-evaluation/<name>/              input/, output/, run.md
 ├── relabel-traces-<split>/<smoke-N|full-N>/        input/, output/, review/, run.md
 ├── synthetic-data-generation-<split>/<smoke-N|full-N>/   input/, output/, review/, run.md
+├── rollout-simulation-<split>/<smoke-N|full-N>/     input/, output/, review/, run.md
+├── tools-py/                               tools.py, its test code and output
 ├── model-training/<name>/                  input/, output/, run.md
-├── evaluate-deployment/<name>/             preds/, scores/, run.md
-└── tools-py/                               the tools.py port, its test code and output
+├── student-evaluation/<name>/              output/, run.md
+├── rollout-rl/<name>/                      input/, run.md
+└── evaluate-deployment/<name>/             preds/, scores/, run.md
 ```
 
 A run directory's `run.md` holds what that run needed and produced: the parent Dataset id, the
@@ -40,7 +43,8 @@ phase reads.
 ```markdown
 # <model name>
 
-Entry: A (endpoint <unique-name>) | B (upload)   ·   Backend: CLI | API
+Entry: A (endpoint <unique-name>) | B (upload) | C (no data)   ·   Backend: CLI | API
+Track: one-shot | rollout (chosen from: <the user's answers in Phase 0>)
 Task type: …   ·   Teacher: …   ·   Test-row teacher: … (if different)   ·   Student(s): …
 Metric: llm-as-a-judge-reference-free   ·   Judge: <model>, rubric in job_description.json
 Budget: $… and … iterations   ·   Spent: $…
@@ -54,6 +58,20 @@ Test set: <Dataset id> (<n> rows; groups: <names and counts>) · flagged rows: <
 Target: <mean of the bar-setting models> (<model>: <score>, …) · Teacher score: <run 1>, <run 2> · Noise: evaluation ±<spread>, training ±<spread or "not measured">; unstable groups: <names> · Base student: <score>
 Production model: <score or "none">
 Best model: <SLM id> (<score>) · Best Dataset: <id>
+```
+
+On the rollout track the header has the same lines, with these differences:
+
+```markdown
+Task type: chat-completion   ·   Teacher: …   ·   Test-scenario teacher: … (if different)   ·   User simulator: …   ·   Student(s): …
+Metric: rollout-goal-reached   ·   Second signal: <metric> on the turn-by-turn test rows | none (no test rows)   ·   Judge: <model>, instructions in job_description.json
+Conversation length cap: <rollouts.max_total_turns>   ·   RL in the plan: yes | no
+Review thresholds: conversations with a clear error ≤ …%, not judgeable ≤ …%, test-set sample … scenarios
+Run sizes: smoke … conversations, first train set … conversations, top-up … conversations
+tools.py: <path> (approved <date>; a scenario can set: <parts of the state>)
+Scope: <scope file> (scenario inventory, tools, policies, goal reached, open questions) · Coverage table: <file>
+Test set: <Dataset id> (<n> scenarios, <m> test rows; groups: <names and counts>) · groups file: <file> · flagged scenarios: <file>
+Conversations left out per evaluation: teacher <n>, <n> · base student <n>
 ```
 
 ### 2. Rules
@@ -70,6 +88,7 @@ One row per platform entity, so any Dataset or model can be traced back to its i
 |---|---|---|---|---|---|---|
 | D0 | Dataset (upload) | … | none | raw-inputs converted, draft job description | 0 | done |
 | TE1 | TeacherEvaluation | … | D0 | teacher on the user's rows, job description v1, run 1 | 2.21 | 0.91 |
+| SE1 | StudentEvaluation | … | D3, SLM2 | SLM2 on the test scenarios | 1.40 | 0.83 |
 ```
 
 Uploads have no parent on the platform: write what they were built from in "What it is".
@@ -92,9 +111,12 @@ Target … · Noise: evaluation ±…, training ±… · Base … · closed = (s
 - **Hypothesis**: the failure mode the change targets, from the error analysis.
 - **Change**: the one setting changed, in a few words.
 - **Trained on**: the Dataset id, its train row count, and the review result of the new rows.
-- **By group**: the score on each row group of the test set (`protocols/error-analysis.md`).
+- **By group**: the score on each row group of the test set (`playbooks/error-analysis.md`).
 - **vs best**: the score minus the best kept score. **Kept**: `yes` when the new Dataset is
   kept (better, or within the noise), `rolled back` when it is noticeably worse.
+- On the rollout track, **Score** and **By group** are `rollout-goal-reached` from the model's
+  student evaluation, by scenario group. Add the turn-by-turn score that training reported in
+  **Change**, and give an RL model its own row, with the SLM it continued.
 - Write the row when the training is submitted, with its price; fill the scores when it ends.
   A row without scores is a run in flight.
 

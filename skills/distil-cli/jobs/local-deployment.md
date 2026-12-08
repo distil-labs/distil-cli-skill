@@ -1,4 +1,4 @@
-# Operation: Local Deployment
+# Job: Local Deployment
 
 Serves a trained SLM with vLLM on the user's own GPU and checks it on a handful of test-set rows.
 vLLM loads the student's base model from HuggingFace and applies the trained LoRA adapter on top

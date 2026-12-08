@@ -1,10 +1,12 @@
-# Operation: Create a Dataset
+# Job: Create a Dataset
 
 Creates a Dataset without running a job, in one of two ways: upload a prepared directory
-(`config.yaml`, `job_description.json`, any of `train.jsonl`, `test.jsonl`, `traces.jsonl`, and
-`tools.py` when the job has one), or create a traces object and a Dataset from it with a config
-and a job description. The new Dataset has no parent Dataset; every later expand, evaluation
-and training starts from a chain that begins here (`../references/platform.md` § Entities and jobs).
+(`config.yaml`, `job_description.json` and any of `train.jsonl`, `test.jsonl`, `traces.jsonl`,
+and for simulated conversations `tools.py`, `test_rollout_specs.jsonl` and
+`train_rollout_specs.jsonl`), or create a traces object and a Dataset from it with a config and
+a job description. The new
+Dataset has no parent Dataset; every later expand, evaluation and training starts from a chain
+that begins here (`../references/platform.md` § Entities and jobs).
 
 | | |
 |---|---|
@@ -34,7 +36,7 @@ dataset-uploads/<name>/          # the directory uploaded, exactly as sent
 ├── config.yaml
 ├── job_description.json
 ├── train.jsonl, test.jsonl, traces.jsonl   # any subset
-├── tools.py                      # optional; uploaded only with --data, no per-file flag
+├── tools.py, test_rollout_specs.jsonl, train_rollout_specs.jsonl   # any subset; uploaded only with --data
 └── run.md                        # the command, the new id, the row counts
 ```
 
@@ -50,6 +52,19 @@ format includes removing fields that leak the answer. The same upload carries ro
 downloaded and filtered or fixed locally (SKILL.md § Rules); record the script and the counts in
 the run log. A missing data file is stored as an empty split; what each job does with an
 empty split: `../references/data-preparation/overview.md` § Empty splits.
+
+A downloaded Dataset also holds `turn_by_turn_train.jsonl` and `turn_by_turn_test.jsonl`, which
+the platform made from the rows. After a change to `train.jsonl` or `test.jsonl`, delete the
+matching `turn_by_turn_*.jsonl` before the upload, so that it is built again from the changed
+rows. The CLI warns when a split file is newer than its turn-by-turn file.
+
+**`tools.py` and scenarios.** Put `tools.py`, `test_rollout_specs.jsonl` and
+`train_rollout_specs.jsonl` into the directory (`../references/tools-py-contract.md`,
+`../references/rollout-specs.md`). They are uploaded only with `--data <directory>`: there is no
+flag for a single one, and a Dataset created from a traces object has none. The upload checks
+their form: `tools.py` needs a job description with tools and a function for every tool, and
+every scenario needs an `environment_spec` exactly when the job description has tools. It does
+not run `tools.py`, so run `init_state` on each scenario yourself.
 
 **From an inference endpoint's records.** Two routes
 (`../references/inference-endpoints.md` § From records to a traces object):
@@ -83,7 +98,8 @@ distil dataset create --config <config.yaml> --job-description <job_description.
 ```
 
 The per-file flags cannot be combined with `--data`; with them, `--config` and
-`--job-description` are required and only the files named are uploaded.
+`--job-description` are required and only the files named are uploaded. `tools.py` and the
+scenario files have no flag: use `--data`.
 
 From a traces object (`../references/execution/cli.md` § The traces object):
 
@@ -119,7 +135,8 @@ wc -l dataset-uploads/<name>/check/{train,test,traces}.jsonl
 sort -u dataset-uploads/<name>/check/traces.jsonl | wc -l                     # distinct traces
 ```
 
-Record the counts of test rows, train rows and distinct traces. Relabelling refuses to run with
+Record the counts of test rows, train rows and distinct traces, and of test and train scenarios
+when the Dataset has them (`wc -l` on the two `*_rollout_specs.jsonl` files). Relabelling refuses to run with
 fewer distinct traces than it asks for, and every expand uses traces up, so the trace count
 limits every later expand (`../references/platform.md` § The expand operations).
 

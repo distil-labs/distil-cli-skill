@@ -11,13 +11,20 @@ input-dir/
 ├── train.jsonl                 # training rows the user supplied (optional; relabelling and generation add the rest)
 ├── test.jsonl                  # held-out test rows (optional)
 ├── traces.jsonl                # production traces (optional; ../data-preparation/traces.md)
-└── tools.py                    # the code of the job's tools, for rollout simulation (optional; ../../protocols/port-tools-py.md)
+├── tools.py                    # the code that answers tool calls in simulated conversations (optional; ../tools-py-contract.md)
+├── test_rollout_specs.jsonl    # test scenarios (optional; ../rollout-specs.md)
+├── train_rollout_specs.jsonl   # train scenarios (optional; ../rollout-specs.md)
+├── turn_by_turn_train.jsonl    # one row per assistant turn of train.jsonl, written by the platform
+└── turn_by_turn_test.jsonl     # one row per assistant turn of test.jsonl, written by the platform
 ```
 
-The same files are what every Dataset on the platform holds (`tools.py` only when the job has
-one) and what `dataset download` writes, so a downloaded directory is accepted unchanged by
-`dataset create --data`. `tools.py` is uploaded only with `--data`: it has no per-file flag.
-The config and the job description are required. Each data file is optional: a missing one is an empty
+These are the files a Dataset on the platform holds and what `dataset download` writes, so a
+downloaded directory is accepted unchanged by `dataset create --data`. The config and the job
+description are required. `tools.py` and the two rollout spec files are needed only by the jobs
+that play conversations. The two `turn_by_turn_*.jsonl` files are what training and turn-by-turn
+evaluation read: the platform derives them from the rows a job adds, and from uploaded rows when
+they are missing. After editing `train.jsonl` or `test.jsonl` by hand, delete the matching
+`turn_by_turn_*.jsonl` before uploading, so that it is rebuilt. Each data file is optional: a missing one is an empty
 split, and the expand operations fill the empty ones (`../platform.md` § The expand
 operations). All data files are JSONL.
 
@@ -60,7 +67,7 @@ Enforced at upload and before every expand, so check before submitting.
 - [ ] `traces.jsonl` parses in the configured `observation_format`
 
 There is no minimum row count, and you never add rows from outside the platform to reach one:
-new rows come from relabelling and synthetic generation. With only a few user rows, put the
+new rows come from relabelling, synthetic generation and rollout simulation. With only a few user rows, put the
 coverage they miss into mutators (`../mutators.md`) and `synthetic_data_generation_instructions`
 (`../job-description.md`). The test set covers the production distribution.
 
@@ -78,6 +85,9 @@ rule above. What each job does with an empty split:
 | teacher evaluation | train | Runs: teacher evaluation is always zero-shot |
 | model training | train | Fails: there is nothing to train on |
 | model training | test | Runs and produces a model, but no evaluation results at all |
+| rollout simulation | the split it fills | Runs: the scenario writer works from the task description alone |
+| rollout teacher evaluation, student evaluation | test rows | Runs: it reads `test_rollout_specs.jsonl`, not the rows. It is refused without test scenarios |
+| rollout RL | train rows | Runs: it reads `train_rollout_specs.jsonl`. It is refused without train scenarios |
 
 Tell the user before they build on an empty split:
 

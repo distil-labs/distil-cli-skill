@@ -1,4 +1,4 @@
-# Operation: Train a Model
+# Job: Train a Model
 
 Finetunes a student on a Dataset's train split, then evaluates both the base student and the
 tuned student on its test split. It writes an SLM with the base and tuned scores, the tuned
@@ -134,69 +134,26 @@ there. Always pass the path into the run's `output/`
   alone comes with `distil slm download-metadata` (`../references/execution/cli.md` § Fetch model
   artifacts).
 
-## Rollout RL training
-
-When the Dataset has train rollout specs, `--training-type rollout-rl` trains the student with RL
-on them instead of fine-tuning: it plays `rollout_rl.num_generations` dialogues per spec, the
-reward judge scores each one, and the adapter learns from the scores. The `rollout_rl` config
-section sets the judge, its instructions and the training (`../references/configuration.md`
-§ rollout_rl). `--continue-from <slm-id>` trains an SLM's adapter further, typically the SFT SLM
-of the same Dataset:
-
-```bash
-distil slm create-from-dataset --dry-run --training-type rollout-rl --continue-from <sft-slm-id> <dataset-id>
-distil slm create-from-dataset --output json --training-type rollout-rl --continue-from <sft-slm-id> <dataset-id> | jq -r .id
-```
-
-- Refused before charging: no `train_rollout_specs.jsonl`, tools without `tools.py`, a vision
-  task, `tuning.use_qlora: true`, and a `--continue-from` SLM that is not finished, has no LoRA
-  adapter or was trained from another student. The CLI refuses `--continue-from` without
-  `--training-type rollout-rl`.
-- The SLM has no metrics and `distil slm download` has no model for it yet. Score it with a
-  rollout student evaluation (`--slm <slm-id>`, below) and compare with the SLM it continued.
-- Charged as `rl_training_tokens` at the student's tier and `teacher_eval_tokens` for the reward
-  judge, both for one rollout per train rollout spec (`../references/platform.md` § Billing).
-
-## Rollout student evaluation
-
-When the Dataset has test rollout specs, the student can also be scored on rollouts: it plays
-the assistant in a simulated dialogue for each spec, and the judge scores whether the dialogue
-reached its goal. `--slm` evaluates the trained adapter; without it, the base student in the
-Dataset's config is evaluated, which gives the floor:
-
-```bash
-distil student-evaluation create-from-dataset --dry-run --slm <slm-id> <dataset-id>
-distil student-evaluation create-from-dataset --slm <slm-id> <dataset-id>
-distil student-evaluation create-from-dataset <dataset-id>   # base student
-```
-
-Wait with `bash poll.sh student-evaluation <student-evaluation-id>`
-(`../references/execution/cli.md` § Wait for a job).
-
-- With `--slm` the job runs with the SLM's own config; `--config` is refused, and
-  `--job-description` still replaces the Dataset's.
-- `--evaluation-type` takes only `rollouts`, the default. Turn-by-turn student evaluation is not
-  available; the turn-by-turn scores are `distil slm metrics`.
-- A Dataset without `test_rollout_specs.jsonl` is refused with
-  `A student evaluation needs a Dataset with test_rollout_specs.jsonl.`
-- `status`, `logs`, `cancel`, `metrics`, `download-predictions` and `download-metadata` work as
-  for a teacher evaluation, under `distil student-evaluation`. `metrics --output json` gives
-  `student_performance` as `{"rollout-goal-reached": <0..1>}`; compare it with the teacher's
-  rollout evaluation on the same Dataset.
-- It is charged for the judge's tokens as `teacher_eval_tokens` at the judge model's price
-  (`../references/platform.md` § Billing), so `--dry-run` shows them as `Teacher Evaluation
-  Tokens`, with the judge model in brackets.
-
 ## Step 6: Read the output
 
 Read the primary metric from the run log header for the base and the tuned student, or run the
 project's own scorer on the predictions file when the metric is the user's. Record both in
 `run.md` and fill the ledger row's scores. Every training run scores the base student again, so
 the base score moves with the noise; the run log keeps one base score for the project: the
-first training writes it into the header.
+first training writes it into the header. When the project's primary metric is
+`rollout-goal-reached`, training does not report it: read the second signal the header names
+instead, and leave the header's base score as it is. With no test rows, there are no scores
+here at all.
 
 Check the log for `tuning.max_completion_length (X) is below the longest training completion
 (Y)`: answers longer than the limit are cut off in evaluation and score near zero.
+
+## Scores on whole conversations, and RL
+
+Training scores the base and the tuned student turn by turn. When the Dataset has test
+scenarios, score the SLM on whole conversations with a student evaluation
+(`student-evaluation.md`). To train an SLM's adapter further with RL on the Dataset's train
+scenarios, see `rollout-rl.md`.
 
 ## Dealing with OOM
 

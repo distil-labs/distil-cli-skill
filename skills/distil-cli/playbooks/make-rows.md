@@ -1,13 +1,14 @@
-# Protocol: Make Rows
+# Playbook: Make Rows
 
 Adds verified rows to one split of a Dataset. It is the one routine both data phases use:
-Phase 3 for test rows, Phase 4 for train rows. The rows come from one of two sources, `traces`
-(the Dataset's real inputs, labelled by the teacher) or `synthgen` (new rows the teacher
-generates), run through the same loop: a small smoke run, a blind review of it, a fix of whatever caused the
+Phase 3 for test rows, Phase 4 for train rows. The rows come from one of three sources: `traces`
+(the Dataset's real inputs, labelled by the teacher), `synthgen` (new rows the teacher
+generates) or `rollouts` (whole conversations played out between a simulated user, the teacher
+and the tools' code). Each runs through the same loop: a small smoke run, a blind review of it, a fix of whatever caused the
 errors, and again, until a smoke passes; then the full run.
 
 ```
- settings ─► smoke (100–250 rows) ─► blind review ─┬─ pass ─► full run ─► (test split: sample review) ─► new Dataset
+ settings ─► smoke (a small run)  ─► blind review ─┬─ pass ─► full run ─► (test split: sample review) ─► new Dataset
      ▲                                            └─ fail ─► fix the cause ─┐
      └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -21,19 +22,26 @@ cannot fix can still be filtered or corrected locally after the full run (Step 6
 | Input | Values |
 |---|---|
 | split | `test` or `train` |
-| source | `traces`: real inputs from the Dataset's traces, with answers written by the teacher (the relabelling job); or `synthgen`: new rows the teacher generates (the synthetic data generation job) |
+| source | `traces`: real inputs from the Dataset's traces, with answers written by the teacher (the relabelling job); `synthgen`: new rows the teacher generates (the synthetic data generation job); or `rollouts`: scenarios the teacher writes and then plays as the assistant against a simulated user and `tools.py` (the rollout simulation job; rollout track only). The calling phase names the source |
 | parent | the Dataset to add rows to: the root Dataset or the test-set Dataset (Phase 3), the best Dataset so far (Phase 4) |
-| target | rows to add in the full run: `trace_processing.num_<split>_relabelled` or `synthgen.<split>_generation_target` |
+| target | rows to add in the full run: `trace_processing.num_<split>_relabelled` for `traces`, `synthgen.<split>_generation_target` for `synthgen` and for `rollouts`, where it counts conversations |
 | what the rows are for | the slices to cover, in one or two sentences; the reason they are needed |
 
 Thresholds and run sizes come from the run log header.
 
 ## Step 1: Write the settings
 
-Read `operations/relabel-traces.md` (source `traces`) or `operations/generate-synthetic-data.md`
-(source `synthgen`) for what each setting does and how to send it, and `references/mutators.md`
+Read `jobs/relabel-traces.md` (source `traces`), `jobs/generate-synthetic-data.md`
+(source `synthgen`) or `jobs/rollout-simulation.md` (source `rollouts`) for what each setting
+does and how to send it, and `references/mutators.md`
 for the `synthgen` patterns below. The settings are a config override and the job description on
 the parent; keep them in the run directory's `input/`.
+
+**Check which model writes.** A run inherits its parent's config, with every override an earlier
+run made. Before each run, read the teacher fields of the parent's config
+(`base.teacher_model_name`, `trace_processing.teacher_model_name`,
+`rollouts.spec_generation_model_name`) and set the ones this split needs: a teacher that was set
+for the test split stays in place until a run sets it back.
 
 ### Source `traces`: the settings that decide quality
 
@@ -41,7 +49,7 @@ the parent; keep them in the run directory's `input/`.
   `trace_processing.relabelling_committee_models`) writes the answers. On the test split these are
   the reference answers every score is read against, so use the strongest teacher the agreement
   allows (the test-row teacher, if there is one). A committee keeps answers that several models
-  agree on. Set a new teacher in both teacher fields (see the operation file).
+  agree on. Set a new teacher in both teacher fields (see the job file).
 - **Relabelling instructions** (`trace_processing_instructions`): what the teacher must know about
   these traces to answer them by the job description. Examples are their format, truncated inputs,
   and habits of the production model to ignore. They are not new rules: rules belong in the task
@@ -73,6 +81,51 @@ the parent; keep them in the run directory's `input/`.
   mix of the whole train set after the top-up, and add look-alikes with the other answer
   (`references/mutators.md` § Patterns that work).
 
+### Source `rollouts`: the settings that decide quality
+
+A simulated conversation has three authors, and each has its own setting: the scenario writer,
+the simulated user, and the teacher as the assistant.
+
+- **`rollouts.spec_generation_additional_instructions`** says which scenarios to write: the
+  kinds of user and goal from the scope's scenario inventory, what the records behind the tools
+  should look like, and what to avoid. Write it for this run's purpose: one gap of the test set,
+  the whole inventory for the first train set, or one failure mode for a top-up. The scenario
+  writer also reads the job description's `synthetic_data_generation_instructions`, placed
+  before these.
+- **`synthgen.mutators`** spread the scenarios: the kind of conversation, the user's behaviour,
+  the tool the goal needs, the language. One value is sampled per scenario
+  (`references/mutators.md`).
+- **`rollouts.general_user_simulator_instructions`** says how every simulated user writes and
+  behaves. When the scope says users are terse, speak through a voice channel or make typing
+  mistakes, say so here. The simulated user reads only the assistant's text, never the tool
+  calls or their results.
+- **`rollouts.spec_validation_instructions`** rejects a scenario before it is played: records
+  that contradict the user's story, a user who has nothing to ask, a goal the tools cannot
+  reach. The validator reads the scenario and the system prompt, not the tool definitions or
+  `tools.py`, so name in these instructions what the tools can and cannot do.
+- **`synthgen.validation_instructions`** rejects a played conversation: the assistant broke a
+  policy, claimed an action it did not make, or the user accepted a wrong answer. The teacher's
+  turns are what the student learns, so a conversation in which the teacher is wrong must not
+  become train rows.
+- **`rollouts.max_total_turns`**, the most messages one conversation may have, is agreed in
+  Phase 2 and also applies to every evaluation. Do not change it for a data run. Conversations
+  that reach it are dropped from a simulation run.
+
+**The test split.** On the rollout track the test set is the scenarios, and the teacher's
+conversations on them are only the second signal. A run keeps a scenario only when the
+conversation played on it is kept, so every check on the conversations also selects the
+scenarios. For a run into the test split:
+
+- do not set `synthgen.validation_instructions`. It would keep only the scenarios on which the
+  teacher did well, and the test set would be easier than production;
+- use `rollouts.spec_validation_instructions` to reject unsound scenarios;
+- pass or fail the review on the scenarios (a goal the tools can reach, records that fit the
+  story, a believable user), not on whether the teacher's turns are right.
+
+The assistant's behaviour itself comes from `task_description`, which is fixed. When the teacher
+plays the assistant badly on a kind of scenario, a stronger teacher is the fix, not an
+instruction.
+
 ## Step 2: Smoke
 
 Price it with `--dry-run`, add the price to the run log, and submit the smoke on the **same
@@ -90,10 +143,13 @@ full run goes on the parent. Download the smoke's Dataset into the run directory
   rows are long, a smoke on an earlier Dataset with the same example rows (for example the uploaded
   root) costs a fraction and tests the same settings. Use that for the first train set. For a
   top-up, smoke on the real parent, because the rows it already holds shape what it generates.
+- **Source `rollouts`:** set `synthgen.<split>_generation_target` to the smoke size, which
+  counts conversations. For a smoke that tests a new mutator value, put most of the weight on
+  that value.
 
 ## Step 3: Review the smoke
 
-Run `protocols/blind-review.md` on all the rows the smoke added. Then check what the review does
+Run `playbooks/blind-review.md` on all the rows the smoke added. Then check what the review does
 not cover:
 
 - **Source `traces`:**
@@ -108,6 +164,14 @@ not cover:
   - the share of rows per requested value, since a mutator value can produce nothing;
   - near-duplicate inputs;
   - the length and language mix against what the slice needs.
+- **Source `rollouts`:** the review reads whole conversations (`playbooks/blind-review.md`
+  § Rows from source `rollouts`). Also check:
+  - the share of conversations the job dropped, and why (the job log counts each check). Many at
+    the length cap means a user who never finishes;
+  - the new scenarios: a goal the tools can reach, and records that fit the user's story;
+  - the share of scenarios per requested value, from `metadata.mutators` of each scenario;
+  - the tool messages, for errors that come from `tools.py` or from an `initial_state` it does
+    not expect, rather than from the situation.
 
 ## Step 4: Fix and repeat
 
@@ -136,6 +200,18 @@ review shows what the change did.
 | one answer wins over another against the task's priority rule | a value per winning case; spell the rule out in the instructions |
 | the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (a user decision; `SKILL.md` Phase 2) |
 
+**Source `rollouts`:**
+
+| What the review shows | Fix |
+|---|---|
+| users state everything in the first message, or never stop | `rollouts.general_user_simulator_instructions`; for one kind of user, the mutator value |
+| scenarios with goals the tools cannot reach, or records that contradict the story | `rollouts.spec_generation_additional_instructions`: name what the tools can do and what the records must contain; `rollouts.spec_validation_instructions` to reject the rest |
+| the scenarios are all alike | mutators over the kind of conversation and the user's behaviour |
+| the assistant breaks a policy or claims an action it did not make | `synthgen.validation_instructions` to reject those conversations; when it happens often, a stronger teacher |
+| many conversations dropped at the length cap | fix a user who never finishes (`rollouts.general_user_simulator_instructions`). The cap itself is agreed and applies to every evaluation: raising it is a change for the user, and the reference scores of Phase 3 are measured again after it |
+| tools return errors production would not | a `tools.py` problem or a scenario's `initial_state`: bring a `tools.py` change to the user, because it is agreed |
+| the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (a user decision; `SKILL.md` Phase 2) |
+
 **Fast path**: settings that already passed a smoke in this project go straight to the full run.
 
 **When time or budget runs short.** After a failed smoke, it is tempting to send the fixed
@@ -155,14 +231,15 @@ removes the defects you know about. It does not show that the fix worked.
 ## Step 5: Full run
 
 Price it with `--dry-run`, add the price to the run log, and submit it on the parent with the
-planned count (`num_<split>_relabelled` for `traces`, `<split>_generation_target` for `synthgen`).
+planned count (`num_<split>_relabelled` for `traces`, `<split>_generation_target` for `synthgen`
+and `rollouts`).
 Download the result into `full-N/output/` and check the row count against the plan. Relabelling
 drops traces that fail its filters or validation, and generation drops duplicates and rows the
 validator rejects; the job log says how many (`references/execution/cli.md` § Monitor). For
 `traces`, the full run spends those traces: they are gone from the Datasets after it.
 
-- **Test split**: blind-review a random sample of the new rows (the sample size from the run log
-  header). The test set decides every later verdict, so its labels need the check. If the sample
+- **Test split**: blind-review a random sample of the new rows or scenarios (the sample size from
+  the run log header). The test set decides every later verdict, so it needs the check. If the sample
   fails, do not present the test set to the user: fix the settings and run again from the parent.
 - **Train split**: no review of the full run when its settings are the ones that passed the smoke;
   training is the check. When the settings changed after the last passing smoke, review a
@@ -173,13 +250,19 @@ validator rejects; the job log says how many (`references/execution/cli.md` § M
 When the full run's rows have a defect the settings could not remove, or a check is easier as code
 than as a validator instruction (JSON that does not parse, an answer naming a tool that is not in
 the row, a label the review proved wrong), download the Dataset, run a script that drops or fixes
-those rows, and upload the result (`operations/create-dataset.md`). Keep the script in the run
+those rows, and upload the result (`jobs/create-dataset.md`). Keep the script in the run
 directory, and write what it changed and the counts before and after into the run log. Later
 expands continue from the uploaded Dataset.
+
+A downloaded Dataset also holds `turn_by_turn_<split>.jsonl`, the rows training reads, made from
+`<split>.jsonl`. After you change `<split>.jsonl`, delete the matching `turn_by_turn_<split>.jsonl`
+before the upload, so that the platform builds it again. Otherwise training and scoring still
+read the old rows. When you remove a simulated conversation, also remove its scenario from
+`<split>_rollout_specs.jsonl`.
 
 ## Output
 
 The new Dataset id, recorded in the run's `run.md` and in the run log's lineage with its row
-counts and review results. For a test split, list the rows that a review flagged as undecidable
-or debatable in a flagged-rows file, so scores can be reported with and without them (or drop
+counts and review results. For a test split, list the rows or scenarios that a review flagged as
+undecidable or debatable in a flagged-rows file, so scores can be reported with and without them (or drop
 them in Step 6).

@@ -1,4 +1,4 @@
-# Operation: Evaluate a Deployment
+# Job: Evaluate a Deployment
 
 Deploys a trained SLM behind a new inference endpoint and runs the rows of a split through it with
 the inference settings production will use: the system prompt, temperature, token limit and
@@ -144,7 +144,7 @@ stopped (`distil deployment status`). Failed calls are recorded too; `metadata.s
 HTTP status.
 
 **Scores by group.** Score each split with the project's metric: overall, and for each row group
-the run log lists (`protocols/error-analysis.md` Step 1 says how). Write them to `scores/`.
+the run log lists. Write them to `scores/`.
 
 **Empty answers.** Read the rows with an empty answer. Check the token limit first, especially
 with thinking on, where the reasoning counts against the same limit.

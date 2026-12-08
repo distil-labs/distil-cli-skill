@@ -32,7 +32,7 @@ concretely.
 | **The input inventory** | every kind of input production sends: the sources or channels, the formats and structures (plain text, documents, logs, JSON or XML dumps, tables, conversations, tool lists and their lengths), the languages, the length range, and what varies from request to request (for example the system prompt or the tool list). Mark each kind as common, or rare but important |
 | **The out-of-scope inputs** | what the model will get that it should not handle, how often, and what it should answer then |
 | **The outputs** | the answer format, the set of possible answers (every label, field or call type), and what makes an answer correct |
-| **The task type** | `question-answering` or `chat-completion` (`references/task-types.md`). `question-answering` does not support tools: tool calls of any kind need `chat-completion`, with the tools declared in `job_description.json` |
+| **The task type** | `question-answering` or `chat-completion`, as chosen in Phase 0 (`references/task-types.md`). Check it again now that the outputs are known. `question-answering` does not support tools: tool calls of any kind need `chat-completion`, with the tools declared in `job_description.json` |
 | **The available data** | labelled rows and who labelled them, traces, the production model and how good it is, and a production system prompt the model must keep using, if there is one |
 
 The input inventory is the item most often left incomplete, because the user's examples show the
@@ -41,8 +41,12 @@ formats are there besides these examples?", "Which inputs are rare but matter mo
 
 With no data (Entry C), the inventory comes only from the user's answers, so ask about every item.
 Ask for one example input of each common kind, typed or pasted in the chat: generation has no
-rows to follow, and the example shows it the format (`protocols/make-rows.md` § Source
+rows to follow, and the example shows it the format (`playbooks/make-rows.md` § Source
 `synthgen`).
+
+**Check the track.** The scope now shows how long a conversation is and how hard the task is.
+When it shows more than two user turns, or a task that strong LLMs still get wrong, go back to
+`phases/0-start.md` Step 2 before the gate.
 
 When you notice a case a reasonable person could label either way, ask the user how to label it,
 with a short example, instead of deciding it yourself.
@@ -61,7 +65,7 @@ rules: `references/job-description.md`).
 The two other fields, `synthetic_data_generation_instructions` and `trace_processing_instructions`,
 are not part of the task definition. They say how to make data: how to generate rows and how to
 relabel traces. They are written in the data phases, for each run that makes rows
-(`protocols/make-rows.md`): in Phase 3 for each test-set gap, and in Phase 4 for the training rows.
+(`playbooks/make-rows.md`): in Phase 3 for each test-set gap, and in Phase 4 for the training rows.
 
 ## Exit
 
@@ -74,5 +78,5 @@ Present the task definition to the user in one message:
 - the open questions.
 
 The user confirms or corrects it. Save the draft in the project directory, write the scope into the
-run log header (`protocols/run-log.md` § 1. Header), and mark Phase 1 done. The user agrees the job
+run log header (`playbooks/run-log.md` § 1. Header), and mark Phase 1 done. The user agrees the job
 description at the end of Phase 2, after the teacher check. Once agreed, it is not changed.

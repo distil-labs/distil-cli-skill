@@ -1,7 +1,7 @@
 # Configuration
 
-`config.yaml` has six sections: `base`, `tuning`, `rollout_rl`, `evaluation`, `synthgen`,
-`trace_processing`. Only `base.task` is required; every other parameter has a default. Always
+`config.yaml` has seven sections: `base`, `tuning`, `rollouts`, `rollout_rl`, `evaluation`,
+`synthgen`, `trace_processing`. Only `base.task` is required; every other parameter has a default. Always
 set `task`, `student_model_name` and `teacher_model_name`.
 
 ## base
@@ -40,7 +40,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `memory_optimized_training` | `0` | `0`, `1` or `2`; raise it only when training runs out of GPU memory. `1`: gradient checkpointing, which recomputes activations in the backward pass instead of storing them, and is slower (RLVR also puts vLLM to sleep between generations). `2`: `1` plus activation offloading to CPU RAM, much slower. `true` reads as `2` and `false` as `0` |
 | `use_qlora` | `false` | Loads the base model in 4-bit NF4 (QLoRA) for fine-tuning and attaches the LoRA adapter in higher precision. The base model uses about a third of the GPU memory, and training is slightly slower. Requires bitsandbytes (Linux only) |
 | `max_completion_length` | `2048` | Tokens the student may generate: caps generation in student evaluation and the rollouts of RLVR. Teachers use `synthgen.teacher_max_tokens` instead. Raise it when training warns it is below the longest training completion |
-| `rlvr_dataset_size` | `0.0` | Fraction of the dataset in the RLVR split, from 0 to 1. RLVR, an optional reinforcement learning stage after fine-tuning, runs when this is above 0. With the default RLVR batching, the split needs at least 16 rows (see `rlvr_steps_per_generation`) |
+| `rlvr_dataset_size` | `0.0` | Fraction of the dataset in the RLVR split, from 0 to 1. RLVR, an optional reinforcement learning stage after fine-tuning, runs when this is above 0. The workflow of this skill leaves it at 0: it trains with RL only as rollout RL (§ rollout_rl). With the default RLVR batching, the split needs at least 16 rows (see `rlvr_steps_per_generation`) |
 | `rlvr_llm_as_a_judge_model_name` | inherits `base.teacher_model_name` | The judge that scores RLVR rollouts |
 | `rlvr_reward_metric` | `llm-judge-reference-free` | How the judge scores a rollout. `llm-judge-reference-free`: against the problem alone. `llm-judge-reference`: the judge also sees the reference answer. `llm-judge-reference-without-context`: the judge sees the reference but not the problem, which is much cheaper on long problems and enough when the reference fixes the answer exactly. The reward is the judge score: 1 or 0 for a pass/fail verdict, or a number from 0 to 1 when `llm_as_a_judge_instructions` ask for a graded score (`job-description.md` § Judge score modes). A rollout the judge could not score is left out of the reward |
 | `rlvr_per_device_batch_size` | `6` | Completions per forward and backward pass in RLVR training and evaluation. `rlvr_per_device_batch_size * rlvr_gradient_accumulation_steps` must be a multiple of `rlvr_num_generations`, so the gradients from one prompt stay in one optimizer step |
@@ -60,10 +60,36 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `rlvr_overlong_punishment_cache` | `null` | Length penalty for RLVR rollouts (DAPO soft overlong punishment): the number of tokens before `max_completion_length` over which the penalty ramps up. A rollout of up to `max_completion_length - rlvr_overlong_punishment_cache` tokens has no penalty; above that the penalty falls linearly from 0 to -1 at `max_completion_length`. For example, `max_completion_length` 6144 and `rlvr_overlong_punishment_cache` 2048 give no penalty up to 4096 tokens, -0.5 at 5120 and -1 at 6144. The penalty is added to the judge score and also applies when the judge could not score the rollout. Must be below `max_completion_length`; `null` turns it off |
 | `rlvr_vllm_gpu_memory_utilization` | `0.3` | Fraction of the GPU the vLLM engine that generates the rollouts may use for its copy of the student and its KV cache. The training copy of the student uses the rest, so a student whose weights alone exceed this fraction cannot start its vLLM engine |
 
+## rollouts
+
+Read by the jobs that play conversations: rollout simulation (`../jobs/rollout-simulation.md`),
+rollout teacher evaluation, student evaluation and rollout RL. The settings about writing and
+validating scenarios apply to rollout simulation only. The number of conversations a run adds is
+`synthgen.<split>_generation_target`, and `base.llm_num_parallel_requests` is how many are played
+at one time. `user_model_name`, `max_total_turns` and `max_turn_retries` change what every
+evaluation measures, so a project sets them once and keeps them. This skill covers the default
+value of `rollouts.harness` only.
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `user_model_name` | inherits `base.teacher_model_name` | The model that plays the user. Name it in the config: when it is left out, a teacher evaluation of another model also changes the simulated user |
+| `general_user_simulator_instructions` | built-in instructions | How to play the user, the first part of the simulated user's system prompt in every generated scenario. The default plays a person who types to an AI assistant. The instruction to end a finished conversation with `###STOP###` is added to it. Scenarios read from a file keep their own (`rollout-specs.md` § Fields) |
+| `spec_generation_model_name` | inherits `base.teacher_model_name` | The model that writes the scenarios |
+| `spec_generation_additional_instructions` | empty | Instructions for the scenario writer, after its fixed instructions and the task description |
+| `specs_per_call` | `1` | Scenarios asked for per call of the scenario writer. A reply that does not parse loses all of them |
+| `spec_validation_instructions` | `null` | Instructions for an LLM validator of each generated scenario. `null` turns it off; an empty string is invalid. The validator reads the scenario and the assistant's system prompt, not the tool definitions or `tools.py`, and keeps a scenario only on a clear pass |
+| `spec_validation_model_name` | inherits `evaluation.llm_as_a_judge_model_name` | The model of that validator |
+| `max_total_turns` | `16` | Cap on the messages of one conversation: user, assistant and tool messages together. At least 2 |
+| `max_turn_retries` | `2` | How often a user or assistant turn that errors, is cut off or is empty is sampled again |
+| `sandbox.start_timeout_s` | `30` | Seconds the worker that runs `tools.py` may take to start. At most 120 |
+| `sandbox.max_call_retries` | `2` | How often a tool call that was lost (a timeout or a crash) is run again. At most 5. The other limits of `tools.py` are fixed (`tools-py-contract.md` § Limits) |
+
 ## rollout_rl
 
-Read only by rollout RL training (`../operations/train-model.md` § Rollout RL training). Of
-`tuning`, it uses `max_completion_length` and the LoRA settings, and refuses `use_qlora: true`.
+Read only by rollout RL training (`../jobs/rollout-rl.md`). Of `tuning`, it uses
+`max_completion_length` and the LoRA settings, and refuses `use_qlora: true`. When it continues
+an SLM's adapter, it keeps that adapter's LoRA rank, alpha and target modules instead of the
+ones in `tuning`. The conversations it plays follow § rollouts.
 
 | Parameter | Default | Notes |
 |---|---|---|

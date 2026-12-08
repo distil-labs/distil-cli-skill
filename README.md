@@ -52,9 +52,11 @@ a project if you skip it. On Windows, run the CLI inside WSL.
 ## Layout
 
 `SKILL.md` is the entry point: the workflow, its phases in order, every user gate, the iteration
-loop and the rules. `phases/` holds one file per phase, `protocols/` the routines several phases
-share (making rows, blind review, error analysis, the run log), `operations/` one platform job
-each, and `references/` the shared knowledge, with every `distil` command in
+loop and the rules. `phases/` holds the shared start and one file per phase for each of the two
+tracks (`phases/one-shot/` for models that answer in one or two turns, `phases/rollout/` for
+models scored on whole conversations), `playbooks/` the routines several phases share (making
+rows, blind review, error analysis, the run log), `jobs/` one platform job each, and
+`references/` the shared knowledge, with every `distil` command in
 `references/execution/cli.md` and every REST API request in `references/execution/backend-api.md`.
 Swapping the CLI for the REST API changes the commands and nothing else. Image inputs follow the
 same workflow with the changes listed in `references/visual-tasks.md`.

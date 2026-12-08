@@ -1,6 +1,6 @@
-# Protocol: Blind Review
+# Playbook: Blind Review
 
-Verifies rows that the platform added (relabelled or generated) before they are used. The
+Verifies rows that the platform added (relabelled, generated or simulated) before they are used. The
 teacher's labels are only as good as the teacher, and a scan of the rows by eye misses most label
 errors, so independent reviewers label the rows again without seeing the row's answer, and every
 disagreement is examined.
@@ -121,3 +121,61 @@ Write `<run-dir>/review/summary.md`: the counts (reviewed, agreed, clear errors,
 undecidable, unrealistic), each adjudicated row in one line, the causes found, the decision
 (pass or fail) and the fixes for the next smoke. Add the counts and the decision to the run's
 `run.md` and to the run log.
+
+## Rows from source `rollouts`
+
+Rows from rollout simulation are whole conversations, each played from a scenario. A reviewer
+cannot answer one blind, so the steps change as follows.
+
+**Step 1, the batches.** The unit is one new conversation with the scenario it was played from.
+A run appends its conversations to `<split>.jsonl` and their scenarios to
+`<split>_rollout_specs.jsonl` in the same order: the first conversation after the parent's rows
+belongs to the first scenario after the parent's scenarios. Each batch entry holds the number,
+the scenario's `rollout_specific_user_instructions` and `initial_state`, and the conversation.
+There is no answer to hold back. Hold back the settings that made the scenarios and your own
+notes.
+
+**Step 2, the prompt.** Use this prompt instead:
+
+```text
+You are a careful reviewer of conversations between a user and <the assistant>.
+
+Read the full task description: the `task_description` field of <path to the agreed
+job_description.json>. Read all of it, including every rule and policy. The tools the assistant
+can call are in the `tools` field of the same file.
+
+Then review every entry in <run-dir>/review/blind_batch_<k>.json (a JSON list of
+{row, user_instructions, initial_state, conversation}). `user_instructions` says who the user
+is and what they want. `initial_state` holds the records behind the tools at the start.
+
+For each entry:
+1. Check the scenario: can the user's goal be reached with these tools and these records? Do the
+   records fit what the user is told?
+2. Check the user's messages: would a real user of this assistant write and behave like this?
+3. Go through the assistant's turns in order and find the first one that is wrong under the task
+   description: a wrong tool or a wrong argument (check it against the records), a policy
+   skipped, an action claimed but not made, wrong information, a needed question not asked.
+   Work out every fact that decides it explicitly: <the task's deciding facts>.
+4. Decide whether the user's goal was reached at the end.
+
+Write <run-dir>/review/labels_batch_<k>.json: a JSON list with one object per entry:
+{"row": <int>, "scenario_ok": true|false, "user_realistic": true|false,
+ "first_wrong_turn": <index of the message, or null>, "goal_reached": true|false,
+ "confidence": "high"|"medium"|"low",
+ "note": "<one or two sentences: what is wrong and why, with the record or rule it breaks>"}.
+Every entry must appear. Do not open any other file. Reply with the number of entries written
+and how many have a wrong turn or a scenario that is not ok.
+```
+
+**Step 3, comparing.** There is no agreement rate. List every conversation a reviewer faulted:
+`scenario_ok` false, `user_realistic` false, or a `first_wrong_turn`.
+
+**Step 4, adjudicating.** Read each listed conversation against the task description. A **clear
+error** is an assistant turn that is wrong under the task description. **Undecidable** is a
+scenario that contradicts itself or cannot be completed. An unrealistic user is recorded as
+"unrealistic but correct".
+
+**Step 5, deciding.** The thresholds are shares of the reviewed conversations. For a run into the
+test split, pass or fail on the scenarios alone: a scenario that does not hold together is
+removed or repaired before the test set goes to the user, whatever the share, and wrong turns of
+the teacher are recorded but do not fail the review.

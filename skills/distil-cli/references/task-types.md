@@ -36,3 +36,9 @@ in the input, as a label.
 
 Data formats and rules: `data-preparation/question-answering.md`, and
 `data-preparation/chat-completion.md` for chat completion.
+
+## Task types and simulated conversations
+
+The workflow of this skill builds and scores a model on whole simulated conversations (rollout
+simulation, rollout evaluation, rollout RL) only as `chat-completion`, also when a conversation
+has a single user turn. It builds and scores `question-answering` models on single rows.

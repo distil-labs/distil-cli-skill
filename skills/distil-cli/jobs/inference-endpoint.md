@@ -1,7 +1,7 @@
-# Operation: Inference Endpoint
+# Job: Inference Endpoint
 
 Creates an inference endpoint, links an API key to it, and turns its records into traces. One
-operation covers both kinds (`../references/inference-endpoints.md` § What an endpoint is):
+job covers both kinds (`../references/inference-endpoints.md` § What an endpoint is):
 
 - **Collecting endpoint**: no primary; the production model, as the fallback, answers every call.
   Its records become the traces the first model is built from.

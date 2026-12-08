@@ -73,6 +73,14 @@ system prompt instead (`variable-system-prompts.md`).
   different rubric or judge model is a measurement change, earlier scores are no longer comparable,
   and the change is the user's decision. The judge writes its score in a `<score>` tag, in one of
   two modes (§ Judge score modes).
+  **For conversations scored as a whole** (`evaluation-metrics.md` § Rollout evaluations), the
+  judge reads a finished conversation and decides whether it reached its goal. Write what must
+  have happened for any conversation of this task to count: the right action on the right
+  record, correct information, the policies kept. Also write what fails a conversation even when
+  the user left satisfied: an action claimed but not made, a confirmation skipped. What one
+  scenario alone needs goes into that scenario's evaluation criteria (`rollout-specs.md`
+  § Evaluation criteria). The reward judge of rollout RL does not read this field
+  (`configuration.md` § rollout_rl).
 - `trace_processing_instructions` (optional, all task types): task-specific guidance appended
   to the relabelling rewrite and fix instructions only, and unused outside relabelling. Use it when the edits must respect something unusual about the traces, for
   example "this is a live phone call; preserve the caller's interruptions and any cut-off

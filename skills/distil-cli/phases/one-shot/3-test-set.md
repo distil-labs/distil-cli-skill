@@ -5,7 +5,7 @@
 | **Input** | the scope and its input inventory (Phase 1); the agreement, the agreed job description and the root Dataset (Phase 2) |
 | **Output** | the agreed test-set Dataset; its row groups and flagged rows; the target, the noise, the production baseline |
 | **Gate** | the user approves any expansion, and agrees to the test set |
-| **Uses** | `protocols/make-rows.md`, `operations/teacher-evaluation.md` |
+| **Uses** | `playbooks/make-rows.md`, `playbooks/target-and-noise.md`, `jobs/teacher-evaluation.md` |
 
 ## Goal
 
@@ -25,7 +25,7 @@ real quality. With no real rows at all (Entry C), follow § No real rows.
 Download the root Dataset and list the test rows you have: the user's labelled rows, and the
 traces that could become test rows. Without traces, split the user's labelled rows about evenly
 between test and train, so that generation has real rows to follow; agree the split with the
-user. When there are traces, run `protocols/make-rows.md` with
+user. When there are traces, run `playbooks/make-rows.md` with
 source `traces` to turn them into test rows.
 
 ## Step 2: Check the coverage against the scope
@@ -58,7 +58,7 @@ record the gaps as known blind spots.
 
 ## Step 4: Fill the gaps
 
-Run `protocols/make-rows.md` on the test split. Each gap gets its own generation settings: mutator
+Run `playbooks/make-rows.md` on the test split, with source `traces` or `synthgen`. Each gap gets its own generation settings: mutator
 values that describe that input kind, written for this purpose. Do not reuse a single general set of
 settings across the gaps, and later do not generate training rows with the same settings (Phase 4
 writes its own). The full run's sample review must pass before the test set goes to the user. If the
@@ -73,18 +73,16 @@ undecidable or debatable in a flagged-rows file.
 ## Step 5: Agreement, target and noise
 
 ◆ The user agrees to the test set. Once agreed, it is not changed, except as § Changing the
-test set later describes. Then, on the agreed test-set Dataset:
+test set later describes. Then, on the agreed test-set Dataset, run
+`playbooks/target-and-noise.md` with the default evaluation type, `turn-by-turn`
+(`jobs/teacher-evaluation.md`):
 
-- run two teacher evaluations with the agreed teacher (`operations/teacher-evaluation.md`). Their
-  spread, overall and per row group, is the **evaluation noise**. Note any group whose two runs
-  differ much more than the others: it is unstable, and its scores need a wider margin
-  (`references/evaluation-metrics.md` § Verdicts). The training noise is measured in Phase 4;
-- set the bar with other models. The agreed teacher wrote the references of the relabelled and
-  generated rows, so its score on them is inflated. Run one evaluation with each of one to three
-  other strong models (proprietary models are allowed for teacher evaluation,
-  `references/model-catalog.md` § Teacher models). The **target** is their mean;
-- run one evaluation with the production model, if there is one. That is the **baseline**, a floor
-  the student must clear before it is deployed.
+- two evaluations with the agreed teacher give the **evaluation noise**;
+- one evaluation with each of one to three other strong models gives the **target**, their
+  mean. The agreed teacher wrote the references of the relabelled and generated rows, so its own
+  score on them is inflated;
+- one evaluation with the production model, if there is one, gives the **baseline**, a floor
+  the student must clear before it is served.
 
 Present the target, the evaluation noise (and any unstable group) and the baseline to the
 user.
@@ -107,7 +105,7 @@ them all with generated rows. Two things keep such a test set a measure:
 **Start small and iterate.** Without real rows, the first settings are a guess at what the user
 means, and each check by the user corrects that guess. Small runs make the checks cheap and quick:
 
-- **The first round is a smoke run** (`protocols/make-rows.md`): a few rows per gap, enough for
+- **The first round is a smoke run** (`playbooks/make-rows.md`): a few rows per gap, enough for
   the user's sample. Expect the user to find errors in the first rounds: wrong answers, inputs
   that look nothing like theirs, cases the scope missed. Each finding is a change to the
   settings, or to the scope with the user's agreement, then another small round.
@@ -132,13 +130,13 @@ set makes every earlier score incomparable, so it is the user's decision.
 When the user agrees, build the new version on a Dataset that carries the current train rows
 (upload the best Dataset's files with the new test rows, or expand it), and re-run Step 5. Measure
 the best model on the new set through an endpoint, without retraining
-(`operations/evaluate-deployment.md`), and start a new ledger section.
+(`jobs/evaluate-deployment.md`), and start a new ledger section.
 
 **A changed labelling rule.** When the user adds or changes a rule, write it into the job
 description first (`task_description`, and the judge rubric when it is affected), as a new version
 recorded in the run log. The test rows the rule applies to may now have wrong references. Find them
 and write each new reference under the new rule, then check each change with a second, independent
-pass (`protocols/blind-review.md`): apply a change when both passes agree, and list the rows they
+pass (`playbooks/blind-review.md`): apply a change when both passes agree, and list the rows they
 disagree on for the user. The user's own rows change only when the user agrees. Apply the changes as
 a local fix (`SKILL.md` § Rules): download the test set, correct the rows, and upload a new Dataset
 with the train rows. Run Step 2 again for the new rule, with rows on both sides of it, and agree the

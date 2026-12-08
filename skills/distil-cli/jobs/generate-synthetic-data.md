@@ -1,4 +1,4 @@
-# Operation: Generate Synthetic Data
+# Job: Generate Synthetic Data
 
 The teacher writes new rows for one split, using the rows already in that split as examples, the
 job description, the mutators, and the traces left in the Dataset as context. Validation and
@@ -8,7 +8,7 @@ parent is unchanged.
 
 | | |
 |---|---|
-| **Called by** | the make-rows protocol, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
+| **Called by** | the make-rows playbook, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
 | **Price** | the generation target times the average tokens of a row in the parent, at the teacher's price (`../references/platform.md` § Billing). A Dataset made by an expand carries the task description in every row, so a long task description raises the price |
 
 ## Settings that control the output
@@ -101,7 +101,7 @@ distil dataset generate-synthetic-data-<split> --dry-run --config <input>/config
 
 Add the price to the run log's spending and to the run's `run.md`. When the parent's rows are
 long, a smoke on an earlier Dataset with the same example rows costs a fraction; whether that
-fits is the calling protocol's choice. If the balance does not cover the price, the submission
+fits is the calling playbook's choice. If the balance does not cover the price, the submission
 would be refused with 402: report both numbers to the user with
 https://app.distillabs.ai/billing.
 
@@ -147,7 +147,7 @@ to isolate them, since nothing in a row says it was generated.
 - **Form against the job description.** Each row parses, carries the required output format and
   respects the stated constraints. A malformed row is a defect at any rate. Read a handful of
   answers to check the teacher understood the task. Label correctness is verified by the blind
-  review the calling protocol runs.
+  review the calling playbook runs.
 - **Distribution against the examples and the traces.** Length (characters, or turns), topic
   coverage, style and register, class balance; with no examples, compare against the traces.
 - **Requested slices present.** Count the rows of each mutator value or slice asked for: a

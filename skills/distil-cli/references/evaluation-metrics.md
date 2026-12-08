@@ -40,6 +40,35 @@ calls are compared positionally (right calls, wrong order = 0), and extra or mis
 calls are penalised. A turn with no calls on either side scores 1 on the tool metrics, so they
 stay meaningful for tool-free rows; the judge metrics carry the text signal.
 
+## Rollout evaluations
+
+A rollout evaluation scores a model on test scenarios instead of test rows
+(`../jobs/teacher-evaluation.md` § Rollout evaluation, `../jobs/student-evaluation.md`). It has
+one metric:
+
+- `rollout-goal-reached`, 0-1: the mean of the judge's scores, which is the share of
+  conversations in which the judge finds the goal reached. The judge reads:
+  - the finished conversation with its tool calls and results, and how it ended;
+  - the tool definitions;
+  - the scenario's `rollout_specific_user_instructions` and starting state;
+  - the scenario's evaluation criteria, when it has any (`rollout-specs.md` § Evaluation
+    criteria);
+  - the project's `llm_as_a_judge_instructions`. When they are empty, built-in instructions
+    apply.
+
+  The judge replies with a score and no explanation, and a reply without a readable score counts
+  as 0. A conversation in which the user simulator failed or the tools' code could not run is
+  left out (`rollout-specs.md` § What a played scenario returns). There are no reference
+  answers.
+
+The metrics by task above do not apply to it. When a project scores models on test scenarios,
+`rollout-goal-reached` is the primary metric, and the turn-by-turn metrics that training reports
+are a second signal. Everything in § Verdicts applies with one difference in the noise: every
+evaluation plays each scenario again with a new simulated user, so two evaluations of the same
+model differ more than two turn-by-turn evaluations do. Two scores compare only when they were
+measured with the same judge, the same user simulator (`rollouts.user_model_name`) and the same
+length cap (`rollouts.max_total_turns`).
+
 ## Primary metric per task
 
 The default primary metric, for every task, is `llm-as-a-judge-reference-free` with a strong
@@ -113,7 +142,7 @@ runs so far.
 **The production model is a floor.** The model the user runs in production is scored on the
 test set by a teacher evaluation with it as `base.teacher_model_name`: `teacher_performance` of
 that run is its answers scored with the same metric suite as the student, against the same
-references. A student below it is not deployed, whatever `closed` says. Compare the same
+references. A student below it is not served, whatever `closed` says. Compare the same
 primary-metric key. When the production model is not in the catalog (`model-catalog.md`
 § Teacher models), there is no baseline, and the user judges the student on the absolute
 score.

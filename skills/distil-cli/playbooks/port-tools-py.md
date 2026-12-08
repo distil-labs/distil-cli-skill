@@ -1,4 +1,4 @@
-# Protocol: Port Tools to tools.py
+# Playbook: Port Tools to tools.py
 
 Ports the user's tool code to one `tools.py`. A `tools.py` is the code that answers the job's tool calls during rollout simulation: one Python file, standard library only, with one function per tool in the job description. Rollout simulation is the job that rolls out dialogues: simulated conversations in which a teacher plays the user and the assistant, and `tools.py` runs every tool call. A spec (rollout spec) describes one dialogue to roll out, including its `initial_state`, the data that the tools start from. A worker is the sandboxed Python process that imports `tools.py` and runs each call, under the limits of the contract.
 
@@ -30,7 +30,7 @@ Read these before step 1:
 | `initial_state` | the user's data that the tools start from, for example the mock data of the original, or a sample of the records that production reads |
 | traces | the user's production traces with tool calls and results, if they have them |
 
-Keep the port, the test code and its output in `<model-name>/tools-py/` of the project directory (`protocols/run-log.md` § The project directory).
+Keep the port, the test code and its output in `<model-name>/tools-py/` of the project directory (`playbooks/run-log.md` § The project directory).
 
 > Never import or run an original tool whose code reaches a network service or a database with its real client, at any step. A call that writes something changes production data, and a client that connects when it is built reaches the service when the module is imported. To learn what such a tool does, read its code, or run it with a fake in place of the client (`references/tools-py-porting.md` § Shims per dependency).
 
@@ -63,7 +63,7 @@ Show the user one summary of steps 1 to 3:
 
 The user approves or corrects the plan before you write any tool. A wrong state or a wrong error behavior passes every check and still teaches the student the wrong behavior. `references/tools-py-example.md` § Approval 1: the port plan shows a sample.
 
-Log the plan, the user's answer and every correction in the run log (`protocols/run-log.md` § 5. Log).
+Log the plan, the user's answer and every correction in the run log (`playbooks/run-log.md` § 5. Log).
 
 ## Step 5: Write tools.py
 
@@ -199,7 +199,7 @@ Run `init_state` through `run_call` too, with the user's `initial_state` in plac
 
 Show the user the calls that the comparison will run, in order, with what each call tests. Include calls that fail. The user adds the edge cases that they know from production. This matters most when the comparison uses traces, because traces cover only what happened in production. `references/tools-py-example.md` § Approval 2: the test calls shows a sample.
 
-Log the calls, the user's answer and the calls they added in the run log (`protocols/run-log.md` § 5. Log).
+Log the calls, the user's answer and the calls they added in the run log (`playbooks/run-log.md` § 5. Log).
 
 ### Step 8.2: Run the calls
 
@@ -225,11 +225,11 @@ Before the upload, show the user every difference that remains between the origi
 
 Fix the bugs and go back to step 7. On a later round, show only the differences and the body changes that are new since the last approval.
 
-Write the list of differences and the list of body changes outside the shims, with the user's decision on each, and the fixes, into the run log (`protocols/run-log.md` § 5. Log). A long list can go into a file in `<model-name>/tools-py/` that the run log names. A reviewer can then check Approval 3 from the log.
+Write the list of differences and the list of body changes outside the shims, with the user's decision on each, and the fixes, into the run log (`playbooks/run-log.md` § 5. Log). A long list can go into a file in `<model-name>/tools-py/` that the run log names. A reviewer can then check Approval 3 from the log.
 
 ## Step 11: Upload the Dataset with tools.py
 
-Put `tools.py` in the Dataset directory, next to `config.yaml` and `job_description.json`, and upload it (`operations/create-dataset.md`). If the upload reports an error, fix it and go back to step 7.
+Put `tools.py` in the Dataset directory, next to `config.yaml` and `job_description.json`, and upload it (`jobs/create-dataset.md`). If the upload reports an error, fix it and go back to step 7.
 
 The upload needs `config.yaml` and `job_description.json`. If either is missing, for example after a request to port the tools only, return to the workflow of `SKILL.md` (§ The workflow) before you upload. Phases 0 to 2 draft the configuration and the job description, and the user agrees them.
 
