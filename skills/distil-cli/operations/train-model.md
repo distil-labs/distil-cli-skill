@@ -134,6 +134,29 @@ there. Always pass the path into the run's `output/`
   alone comes with `distil slm download-metadata` (`../references/execution/cli.md` § Fetch model
   artifacts).
 
+## Rollout RL training
+
+When the Dataset has train rollout specs, `--training-type rollout-rl` trains the student with RL
+on them instead of fine-tuning: it plays `rollout_rl.num_generations` dialogues per spec, the
+reward judge scores each one, and the adapter learns from the scores. The `rollout_rl` config
+section sets the judge, its instructions and the training (`../references/configuration.md`
+§ rollout_rl). `--continue-from <slm-id>` trains an SLM's adapter further, typically the SFT SLM
+of the same Dataset:
+
+```bash
+distil slm create-from-dataset --dry-run --training-type rollout-rl --continue-from <sft-slm-id> <dataset-id>
+distil slm create-from-dataset --output json --training-type rollout-rl --continue-from <sft-slm-id> <dataset-id> | jq -r .id
+```
+
+- Refused before charging: no `train_rollout_specs.jsonl`, tools without `tools.py`, a vision
+  task, `tuning.use_qlora: true`, and a `--continue-from` SLM that is not finished, has no LoRA
+  adapter or was trained from another student. The CLI refuses `--continue-from` without
+  `--training-type rollout-rl`.
+- The SLM has no metrics and `distil slm download` has no model for it yet. Score it with a
+  rollout student evaluation (`--slm <slm-id>`, below) and compare with the SLM it continued.
+- Charged as `rl_training_tokens` at the student's tier and `teacher_eval_tokens` for the reward
+  judge, both for one rollout per train rollout spec (`../references/platform.md` § Billing).
+
 ## Rollout student evaluation
 
 When the Dataset has test rollout specs, the student can also be scored on rollouts: it plays

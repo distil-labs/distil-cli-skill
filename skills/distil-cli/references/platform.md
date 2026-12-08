@@ -176,6 +176,7 @@ after signup: whatever is left of it then comes off the balance.
 | Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
 | Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
 | Model training, smoke or full | `sft_training_tokens`, `rl_training_tokens` | The train set's tokens times the epochs, split by `tuning.rlvr_dataset_size` | The student's tier |
+| Rollout RL training | `rl_training_tokens`, `teacher_eval_tokens` | One rollout per train rollout spec, at the average tokens of a row, once for each event; not multiplied by `num_generations` or epochs | The student's tier; the reward judge (`rollout_rl.judge_model_name`) |
 | Deployment | `deployment_created` | 1 | The student's tier |
 
 Every teacher value has its own price, and every student is in the `low`, `medium` or `high`

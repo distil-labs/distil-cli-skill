@@ -1,6 +1,6 @@
 # Configuration
 
-`config.yaml` has five sections: `base`, `tuning`, `evaluation`, `synthgen`,
+`config.yaml` has six sections: `base`, `tuning`, `rollout_rl`, `evaluation`, `synthgen`,
 `trace_processing`. Only `base.task` is required; every other parameter has a default. Always
 set `task`, `student_model_name` and `teacher_model_name`.
 
@@ -59,6 +59,27 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `rlvr_epsilon_high` | `4e-4` | Upper clip of that ratio: an update may raise a rollout's ratio to at most 1 + `rlvr_epsilon_high`. The default suits sequence-level ratios (GSPO); token-level GRPO usually uses 0.28 |
 | `rlvr_overlong_punishment_cache` | `null` | Length penalty for RLVR rollouts (DAPO soft overlong punishment): the number of tokens before `max_completion_length` over which the penalty ramps up. A rollout of up to `max_completion_length - rlvr_overlong_punishment_cache` tokens has no penalty; above that the penalty falls linearly from 0 to -1 at `max_completion_length`. For example, `max_completion_length` 6144 and `rlvr_overlong_punishment_cache` 2048 give no penalty up to 4096 tokens, -0.5 at 5120 and -1 at 6144. The penalty is added to the judge score and also applies when the judge could not score the rollout. Must be below `max_completion_length`; `null` turns it off |
 | `rlvr_vllm_gpu_memory_utilization` | `0.3` | Fraction of the GPU the vLLM engine that generates the rollouts may use for its copy of the student and its KV cache. The training copy of the student uses the rest, so a student whose weights alone exceed this fraction cannot start its vLLM engine |
+
+## rollout_rl
+
+Read only by rollout RL training (`../operations/train-model.md` § Rollout RL training). Of
+`tuning`, it uses `max_completion_length` and the LoRA settings, and refuses `use_qlora: true`.
+
+| Parameter | Default | Notes |
+|---|---|---|
+| `judge_model_name` | inherits `base.teacher_model_name` | The reward judge. It replies with a score and no explanation, so pick a model that reasons |
+| `llm_reward_function` | built-in instructions | What the reward judge scores a dialogue on and on which scale; the score is the number it replies with. Your own instructions replace the built-in ones whole. Separate from the job description's `llm_as_a_judge_instructions`, which evaluation uses. Can't be blank |
+| `num_generations` | `8` | Dialogues rolled out per rollout spec, which form one group. At least 2 |
+| `num_train_epochs` | `1` | Passes over the train rollout specs |
+| `learning_rate` | `5e-6` | Learning rate of the adapter |
+| `temperature` | `1.0` | Sampling temperature of the student in training dialogues; `top_p` and `top_k` are not applied |
+| `max_concurrent_rollouts` | `16` | Dialogues rolled out at one time |
+| `max_sequence_length` | `32768` | Token limit of one training batch, and the longest prompt plus completion the student's vLLM server accepts |
+| `gradient_accumulation_steps` | `8` | Training batches per optimizer step |
+| `max_staleness` | `4` | How many optimizer steps old a model call may be when it is trained on. An older one is dropped, and a dialogue that old loses its adapter, so its remaining model calls fail |
+| `logging_steps` | `10` | Optimizer steps between two log entries, a number of steps rather than a share of the run as in `tuning.logging_steps` |
+| `save_steps` | `0.25` | How often the adapter is saved, as a fraction of the train rollout specs times `num_train_epochs`. Above 0, at most 1 |
+| `memory_optimized_training` | `1` | `0` or `1`, as in `tuning.memory_optimized_training`; there's no level `2` |
 
 ## evaluation
 

@@ -53,7 +53,7 @@ directories.
 | synthetic-data-generation | Dataset → Dataset | `distil dataset generate-synthetic-data-{train,test} <dataset-id>` | same | yes |
 | teacher-evaluation | TeacherEvaluation | `distil teacher-evaluation create-from-dataset <dataset-id>` | `distil teacher-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | yes |
 | student-evaluation | StudentEvaluation | `distil student-evaluation create-from-dataset [--slm <slm-id>] <dataset-id>` | `distil student-evaluation {list,show,status,logs,metrics,download-metadata,download-predictions}` | job description; config only without `--slm` |
-| model-training | SLM | `distil slm create-from-dataset <dataset-id>` | `distil slm {list,show,status,logs,metrics,download,download-metadata,download-predictions}` | yes |
+| model-training | SLM | `distil slm create-from-dataset [--training-type rollout-rl [--continue-from <slm-id>]] <dataset-id>` | `distil slm {list,show,status,logs,metrics,download,download-metadata,download-predictions}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `distil deployment create-from-slm <slm-id>`, then `distil inference-endpoint create-from-deployment <deployment-id>`; or `distil inference-endpoint create` with no SLM | `distil deployment {status,logs}`, `distil inference-endpoint {list,show,download-traces}` | no config of its own |
 
 Seed datasets and training datasets: `../migrating-old-entities.md`.
