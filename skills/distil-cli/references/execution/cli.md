@@ -57,8 +57,8 @@ directories.
 | model-training | SLM | `distil slm create-from-dataset [--training-type rollout-rl [--continue-from <slm-id>]] <dataset-id>` | `distil slm {list,show,status,logs,metrics,download,download-metadata,download-predictions}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `distil deployment create-from-slm <slm-id>`, then `distil inference-endpoint create-from-deployment <deployment-id>`; or `distil inference-endpoint create` with no SLM | `distil deployment {status,logs}`, `distil inference-endpoint {list,show,download-traces}` | no config of its own |
 
-Seed datasets and training datasets: `../migrating-old-entities.md`. A CLI in which
-`rollout-simulation-*` is an unknown command predates it: `../../jobs/rollout-simulation.md`
+Seed datasets and training datasets: `../migrating-old-entities.md`. If `rollout-simulation-*`
+is an unknown command: `../../jobs/rollout-simulation.md`
 § Step 2.
 
 ### Which commands speak JSON

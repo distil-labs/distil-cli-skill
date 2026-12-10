@@ -186,6 +186,7 @@ after signup: whatever is left of it then comes off the balance.
 | Rollout student evaluation | `teacher_eval_tokens` | The judge's tokens: one rollout per test rollout spec, at the average tokens of a row | The judge model (`evaluation.llm_as_a_judge_model_name`) |
 | Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
 | Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
+| Rollout simulation, smoke or full | `synth_data_tokens` | Two conversations per conversation in the generation target, at the average tokens of a row, for each model that takes part: the teacher (assistant and scenario writer), the user model, and the judge when `synthgen.validation_instructions` is set | Each of those models' synthetic data generation price |
 | Model training, smoke or full | `sft_training_tokens`, `rl_training_tokens` | The train set's tokens times the epochs, split by `tuning.rlvr_dataset_size` | The student's tier |
 | Rollout RL training | `rl_training_tokens`, `teacher_eval_tokens` | One rollout per train rollout spec, at the average tokens of a row, once for each event; not multiplied by `num_generations` or epochs | The student's tier; the reward judge (`rollout_rl.judge_model_name`) |
 | Deployment | `deployment_created` | 1 | The student's tier |
