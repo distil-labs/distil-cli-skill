@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.1.0"
+  version: "17.2.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -22,6 +22,9 @@ description: >
 ---
 
 # Building Models
+
+> To write a `tools.py` from tool definitions, read `playbooks/compose-tools-py.md` whole first.
+> Open no trace, seed, train or test file before its step 2.
 
 This skill builds a task-specific small language model (the **student**) on the distil labs
 platform. A large model (the **teacher**) writes the training data, and the student learns from
@@ -202,7 +205,8 @@ questions. It produces:
   settings are written later, in Phases 3 and 4;
 - **on the rollout track, `tools.py`** when the model calls tools: ported from the user's tool
   code (`playbooks/port-tools-py.md`) or written from the tool definitions
-  (`playbooks/compose-tools-py.md`).
+  (`playbooks/compose-tools-py.md`). When you compose it, read that playbook whole before
+  you open a trace, seed, train or test file.
 
 Output: the scope in the run log, the draft job description, and on the rollout track
 `tools.py`. ◆ The user confirms them.
@@ -322,7 +326,8 @@ user's decision.
   dry run and log it.
 - **A test set only** ("help me build evals") → Phases 0–3.
 - **A `tools.py` only** ("port my tools to tools.py") → `playbooks/port-tools-py.md`, or
-  `playbooks/compose-tools-py.md` when there is no tool code to port.
+  `playbooks/compose-tools-py.md` when there is no tool code to port. Read the compose playbook
+  whole before you open any trace, seed, train or test file of the Dataset.
 - **A lookup** (a config parameter, a command, a metric, a model) → the reference in the file
   map below.
 - **One model for many system prompts** → `references/variable-system-prompts.md`.
@@ -372,6 +377,8 @@ user's decision.
 | `references/tools-py-contract.md` | the rules a `tools.py` follows, and its limits |
 | `references/tools-py-porting.md` | the layout of a ported `tools.py` and the shims per kind of dependency |
 | `references/tools-py-example.md` | a complete `tools.py` port with its approvals |
+| `references/tools-py-writing-rules.md` | the rules for writing `tools.py` from tool definitions, traces and documents |
+| `references/tools-py-replay.md` | replaying a recorded conversation against `tools.py`; scoring the held-out traces |
 | `references/job-description.md` | writing job descriptions per task type; judge instructions |
 | `references/configuration.md` | config.yaml parameters, defaults, cross-field validation |
 | `references/model-catalog.md` | teacher and student models, defaults, task compatibility |

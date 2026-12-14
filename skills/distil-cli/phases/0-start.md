@@ -164,7 +164,9 @@ rows only through relabelling (Phase 3, Phase 4).
      and written test scenarios → candidate test scenarios (Phase 3). Neither goes into the first
      Dataset.
 2. **B2.** Convert them into the Dataset format (`references/data-preparation/overview.md` and the
-   file for the task type). Remove fields that leak the answer, such as a rationale.
+   file for the task type). Remove fields that leak the answer, such as a rationale. When
+   `tools.py` will be composed (`playbooks/compose-tools-py.md`), read no record of the traces
+   or rows. Check only the counts of kept and skipped records.
 3. **B3.** Upload with a draft config and job description (`jobs/create-dataset.md`).
 
 ## Entry C: a task, no data

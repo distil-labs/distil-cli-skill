@@ -139,7 +139,8 @@ records (default 1000). With no records in the window, no file is written
 
 ## Step 5: Read the output
 
-Read one record before converting. Each holds the request and the response as JSON strings under
+Read one record before converting, unless `tools.py` will be composed
+(`../references/data-preparation/traces.md` § From an inference endpoint). Each record holds the request and the response as JSON strings under
 `input` and `output`, and `metadata.status` (the HTTP status the caller got) and
 `metadata.source` (`primary` or `fallback`). Failed calls are recorded too.
 

@@ -21,6 +21,9 @@ code, some upload evaluation scenarios or logs, and some explain the problem in 
 Read everything the user gave first, then ask only for what is still missing, a few questions at
 a time. Record what is unknown as an open question rather than filling it in yourself.
 
+When `tools.py` is to be composed (`playbooks/compose-tools-py.md`), do not read traces and seed
+rows here. Take only their counts until step 2 of the compose playbook.
+
 ## What this phase must produce
 
 ### The scope

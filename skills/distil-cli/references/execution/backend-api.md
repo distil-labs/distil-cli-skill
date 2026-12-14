@@ -843,7 +843,8 @@ recent = list(traces(
 
 **What comes back is not a trace file.** It is the platform's record of each call:
 identifiers, timings and metadata around the request and the response. Relabelling wants one
-`{"messages": [...]}` object per line. Inspect a record before writing any conversion, convert per
+`{"messages": [...]}` object per line. Inspect a record before writing any conversion, unless `tools.py` will be composed
+(`../data-preparation/traces.md` § From an inference endpoint). Convert per
 `../data-preparation/traces.md` § From an inference endpoint, then stage the result as
 `traces_jsonl` of a traces object or as `traces` of a Dataset like any other trace file.
 

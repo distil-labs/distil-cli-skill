@@ -57,7 +57,13 @@ A downloaded record is one call, not an observation format. The fields that matt
 | `metadata.source` | Which model answered: `fallback`, or `primary` when a trained model is fronting the endpoint |
 | `start_time`, `latency` | When the call started and how long it took, in seconds |
 
-The rest is identifiers. Read one record before converting. Conversion, per line: parse `input` and `output`, append `choices[0].message` as the assistant
+The rest is identifiers. Read one record before converting.
+
+> When `tools.py` will be composed (`../../playbooks/compose-tools-py.md`), read no record and
+> check no converted line. Check only the counts of kept and skipped records. A record that you
+> read can be one that the compose playbook holds out.
+
+Conversion, per line: parse `input` and `output`, append `choices[0].message` as the assistant
 turn to the request's `messages`, carry `tools` across when present, and write one
 `{"messages": [...]}` object. Skip the records that should not become training data:
 
@@ -88,11 +94,16 @@ def convert(record):
         converted["tools"] = request["tools"]
     return converted
 
+kept = skipped = 0
 with open("<endpoint-name>-traces.jsonl") as src, open("traces.jsonl", "w") as dst:
     for line in src:
         converted = convert(json.loads(line))
-        if converted is not None:
-            dst.write(json.dumps(converted, ensure_ascii=False) + "\n")
+        if converted is None:
+            skipped += 1
+            continue
+        kept += 1
+        dst.write(json.dumps(converted, ensure_ascii=False) + "\n")
+print(f"kept {kept}, skipped {skipped}")
 ```
 
 Check the first converted line and the kept count against the download before uploading
