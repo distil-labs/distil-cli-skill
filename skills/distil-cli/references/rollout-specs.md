@@ -19,7 +19,7 @@ test scenarios get in.
 {
   "user_spec": {
     "general_user_instructions": "You are role-playing the USER in a conversation with an AI assistant. ... When your goal is reached, or the conversation is over, reply with exactly ###STOP### and nothing else.",
-    "task_specific_user_instructions": "The assistant is the support agent of an online plant shop. It can look up orders and ...",
+    "task_specific_user_instructions": "You are the support agent of an online plant shop. ...",
     "rollout_specific_user_instructions": "You are Dana Okafor. Your order 1042, a monstera, arrived with a broken pot. You want a replacement, not a refund. You know the order number but not the delivery date. You are done when the assistant confirms that a replacement is on its way."
   },
   "assistant_spec": {
@@ -134,8 +134,10 @@ reasoning model) and the `rollout-goal-reached` score. A conversation ends in on
 | `max_turns` | the conversation reached `rollouts.max_total_turns` messages | judged |
 | `assistant_failure` | the model returned no usable turn after the retries | judged |
 | `user_sim_error` | the user simulator returned no usable message after the retries | left out: the failure is not the model's |
-| `tool_error` | the tools' code could not run: `init_state` failed, the state was not plain JSON, a call changed data outside the state, or too many calls were lost to a timeout or a crash | left out, for the same reason |
+| `tool_error` | the tools' code could not run: `init_state` failed or returned a state that is not plain JSON, a call changed data outside the state, or too many calls were lost to a timeout or a crash | left out, for the same reason |
 
-A tool that raises an error or gets wrong arguments is not a `tool_error` ending: the assistant
+A tool that raises an error, gets wrong arguments or leaves a state that is not plain JSON is
+not a `tool_error` ending: the assistant
 sees the error as the tool's result, and the conversation goes on. Conversations that are left
-out have no line in the predictions file.
+out have no line in the predictions file. The platform has a sixth value, `assistant_ended`,
+which the default harness never produces.

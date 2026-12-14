@@ -26,7 +26,7 @@ The `rollout_rl` section of `config.yaml` (`../references/configuration.md` § r
 | Setting | What it changes |
 |---|---|
 | `rollout_rl.llm_reward_function` | What earns which reward, as instructions to the reward judge. The default scores from 0 to 1: what the assistant did against the scenario's starting state and its evaluation criteria. Instructions of your own replace it whole. Write them from the project's judge instructions, so that RL rewards what the test scenarios measure |
-| `rollout_rl.judge_model_name` | The reward judge. Choose a model that reasons. It reads the conversation and `rollout_rl.llm_reward_function` only: not the tool definitions and not the job description's `llm_as_a_judge_instructions` |
+| `rollout_rl.judge_model_name` | The reward judge. Choose a model that reasons. It reads the conversation and how it ended, the scenario's user description (`rollout_specific_user_instructions`), its starting state, its evaluation criteria when it has any, and `rollout_rl.llm_reward_function`. It does not read the tool definitions or the job description's `llm_as_a_judge_instructions` |
 | `rollout_rl.num_generations` | Conversations the student plays per scenario; their rewards are compared with each other. A scenario on which every conversation gets the same reward teaches nothing, and conversations in which a simulator or the assistant failed are not trained on |
 | `rollout_rl.learning_rate`, `rollout_rl.num_train_epochs` | How far one run moves the adapter |
 

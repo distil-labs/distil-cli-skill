@@ -91,8 +91,8 @@ word. Rules the user adds or clarifies go into the data-making settings instead 
 ## Exit
 
 The user agrees the job description. Once agreed, the job description is not changed, and
-neither are the judge instructions in it, the judge model, the user simulator, the length cap
-and `tools.py`.
+neither are the judge instructions in it, the judge model, the user simulator, the length cap,
+the turn retries (`rollouts.max_turn_retries`) and `tools.py`.
 
 Create the **root Dataset** as one upload (`jobs/create-dataset.md`) that holds:
 

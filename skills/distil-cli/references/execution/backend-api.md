@@ -303,8 +303,9 @@ From files on disk (`../data-preparation/overview.md`), staged file by file. `co
 `job_description` are required; stage any of `train_data`, `test_data` and `traces`, and leave
 out the ones the user does not have. For simulated conversations, also stage `tools_py` and the
 scenario files `test_rollout_specs` and `train_rollout_specs`. A downloaded Dataset also has
-`turn_by_turn_train` and `turn_by_turn_test`: stage them again unchanged, and leave one out when
-you edited its split, so that the platform rebuilds it (`../data-preparation/overview.md`):
+`turn_by_turn_train` and `turn_by_turn_test`: stage them again unchanged. When you edited a split, leave its
+turn-by-turn file out, so that the platform rebuilds it; for rows from rollout simulation, edit
+the turn-by-turn file instead (`../data-preparation/overview.md` § The Dataset directory):
 
 ```python
 body = stage(
@@ -485,6 +486,16 @@ slm_id = post("/slms/from-datasets", {"from": dataset_id})["id"]
 poll("slms", slm_id)
 ```
 
+Rollout RL (`../../jobs/rollout-rl.md`) is the same request with `training_type`, and with
+`continue_from_slm` to train a fine-tuned SLM's adapter further:
+
+```python
+rl_slm_id = post("/slms/from-datasets", {
+    "from": dataset_id, "training_type": "rollout_rl", "continue_from_slm": slm_id,
+})["id"]
+poll("slms", rl_slm_id)
+```
+
 A smoke trains one epoch on an uploaded Dataset of the longest rows (`../platform.md` § Smoke
 runs). Build it once per Dataset from the downloaded splits (§ Reading a Dataset), then train
 on it with the config the full run will use, since the student and the batch size are what it
@@ -494,17 +505,27 @@ checks:
 smoke_dir = Path("smoke-data")
 smoke_dir.mkdir(exist_ok=True)
 download = get(f"/datasets/{dataset_id}/download")
-for field, name, count in [("train_data_url", "train.jsonl", 128), ("test_data_url", "test.jsonl", 32)]:
+smoke_files = [
+    ("train_data", "train_data_url", "train.jsonl", 128),
+    ("test_data", "test_data_url", "test.jsonl", 32),
+    ("turn_by_turn_train", "turn_by_turn_train_url", "turn_by_turn_train.jsonl", 128),
+    ("turn_by_turn_test", "turn_by_turn_test_url", "turn_by_turn_test.jsonl", 32),
+]
+staged = {}
+for key, field, name, count in smoke_files:
+    if not download.get(field):
+        continue
+
     lines = [line for line in requests.get(download[field]).text.splitlines() if line]
     (smoke_dir / name).write_text("".join(f"{line}\n" for line in sorted(lines, key=len, reverse=True)[:count]))
+    staged[key] = smoke_dir / name
 config = config_of("datasets", dataset_id)
 (smoke_dir / "config.yaml").write_text(yaml.safe_dump(config))
 (smoke_dir / "job_description.json").write_text(json.dumps(job_description_of("datasets", dataset_id)))
 smoke_dataset_id = post("/datasets", stage("/staging-datasets-s3-urls", {
     "config": smoke_dir / "config.yaml",
     "job_description": smoke_dir / "job_description.json",
-    "train_data": smoke_dir / "train.jsonl",
-    "test_data": smoke_dir / "test.jsonl",
+    **staged,
 }, DATASET_FIELDS))["id"]
 
 config["base"]["student_model_name"] = "<student-a>"
@@ -574,8 +595,8 @@ from_dataset = [slm["id"] for slm in slms if slm.get("dataset_id") == dataset_id
 
 ### Cancel a job
 
-A teacher evaluation, a student evaluation, a dataset expansion (relabelling or synthetic data
-generation) or a training can be cancelled any time before it finishes, with
+A teacher evaluation, a student evaluation, a dataset expansion (relabelling, synthetic data
+generation or rollout simulation) or a training can be cancelled any time before it finishes, with
 `POST /teacher-evaluations/<id>/cancel`, `POST /student-evaluations/<id>/cancel`,
 `POST /datasets/<id>/cancel` or `POST /slms/<id>/cancel`. Cancel only when the user asks for it
 or agrees to it: the job's work is lost.

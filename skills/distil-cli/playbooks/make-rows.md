@@ -257,8 +257,10 @@ expands continue from the uploaded Dataset.
 A downloaded Dataset also holds `turn_by_turn_<split>.jsonl`, the rows training reads, made from
 `<split>.jsonl`. After you change `<split>.jsonl`, delete the matching `turn_by_turn_<split>.jsonl`
 before the upload, so that the platform builds it again. Otherwise training and scoring still
-read the old rows. When you remove a simulated conversation, also remove its scenario from
-`<split>_rollout_specs.jsonl`.
+read the old rows. Rows from rollout simulation are the exception: do not delete the file. When
+you remove a simulated conversation, remove its rows from `turn_by_turn_<split>.jsonl` and its
+scenario from `<split>_rollout_specs.jsonl`
+(`references/data-preparation/overview.md` § The Dataset directory).
 
 ## Output
 

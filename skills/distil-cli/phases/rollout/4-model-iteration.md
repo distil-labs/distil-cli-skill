@@ -115,7 +115,7 @@ the noise.
 1. Train with rollout RL on the **best Dataset**, continuing the **best SLM**
    (`jobs/rollout-rl.md`). Use the best Dataset also when it is newer than the best SLM. The
    student plays the Dataset's train scenarios itself, a reward judge scores each conversation,
-   and the adapter learns from the scores. The reward judge reads only
+   and the adapter learns from the scores. The only instructions the reward judge reads are
    `rollout_rl.llm_reward_function`, not the agreed judge instructions. Keep the built-in reward
    function when "goal reached" needs no project rules. Otherwise write your own from the agreed
    judge instructions, so that RL rewards what the test set measures, and ask in it for one

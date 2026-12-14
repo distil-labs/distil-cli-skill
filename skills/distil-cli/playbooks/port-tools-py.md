@@ -229,6 +229,8 @@ Write the list of differences and the list of body changes outside the shims, wi
 
 ## Step 11: Upload the Dataset with tools.py
 
+Only for a request to port `tools.py` alone. Inside the workflow, skip this step: Phase 2 uploads `tools.py` with the root Dataset.
+
 Put `tools.py` in the Dataset directory, next to `config.yaml` and `job_description.json`, and upload it (`jobs/create-dataset.md`). If the upload reports an error, fix it and go back to step 7.
 
 The upload needs `config.yaml` and `job_description.json`. If either is missing, for example after a request to port the tools only, return to the workflow of `SKILL.md` (§ The workflow) before you upload. Phases 0 to 2 draft the configuration and the job description, and the user agrees them.

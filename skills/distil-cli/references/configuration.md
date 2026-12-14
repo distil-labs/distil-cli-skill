@@ -64,9 +64,10 @@ set `task`, `student_model_name` and `teacher_model_name`.
 
 Read by the jobs that play conversations: rollout simulation (`../jobs/rollout-simulation.md`),
 rollout teacher evaluation, student evaluation and rollout RL. The settings about writing and
-validating scenarios apply to rollout simulation only. The number of conversations a run adds is
-`synthgen.<split>_generation_target`, and `base.llm_num_parallel_requests` is how many are played
-at one time. `user_model_name`, `max_total_turns` and `max_turn_retries` change what every
+validating scenarios apply to rollout simulation only. A run adds about
+`synthgen.<split>_generation_target` conversations: it works in whole batches, so it can add up
+to one batch more. `base.llm_num_parallel_requests` is how many conversations rollout simulation
+and the rollout evaluations play at one time; rollout RL has `rollout_rl.max_concurrent_rollouts`. `user_model_name`, `max_total_turns` and `max_turn_retries` change what every
 evaluation measures, so a project sets them once and keeps them. This skill covers the default
 value of `rollouts.harness` only.
 
@@ -94,17 +95,17 @@ ones in `tuning`. The conversations it plays follow § rollouts.
 | Parameter | Default | Notes |
 |---|---|---|
 | `judge_model_name` | inherits `base.teacher_model_name` | The reward judge. It replies with a score and no explanation, so pick a model that reasons |
-| `llm_reward_function` | built-in instructions | What the reward judge scores a dialogue on and on which scale; the score is the number it replies with. Your own instructions replace the built-in ones whole. Separate from the job description's `llm_as_a_judge_instructions`, which evaluation uses. Can't be blank |
-| `num_generations` | `8` | Dialogues rolled out per rollout spec, which form one group. At least 2 |
-| `num_train_epochs` | `1` | Passes over the train rollout specs |
+| `llm_reward_function` | built-in instructions | What the reward judge scores a conversation on and on which scale; the score is the number it replies with. Your own instructions replace the built-in ones whole. Separate from the job description's `llm_as_a_judge_instructions`, which evaluation uses. Can't be blank |
+| `num_generations` | `8` | Conversations played per scenario, which form one group. At least 2 |
+| `num_train_epochs` | `1` | Passes over the train scenarios |
 | `learning_rate` | `5e-6` | Learning rate of the adapter |
-| `temperature` | `1.0` | Sampling temperature of the student in training dialogues; `top_p` and `top_k` are not applied |
-| `max_concurrent_rollouts` | `16` | Dialogues rolled out at one time |
+| `temperature` | `1.0` | Sampling temperature of the student in training conversations; `top_p` and `top_k` are not applied |
+| `max_concurrent_rollouts` | `16` | Conversations played at one time |
 | `max_sequence_length` | `32768` | Token limit of one training batch, and the longest prompt plus completion the student's vLLM server accepts |
 | `gradient_accumulation_steps` | `8` | Training batches per optimizer step |
-| `max_staleness` | `4` | How many optimizer steps old a model call may be when it is trained on. An older one is dropped, and a dialogue that old loses its adapter, so its remaining model calls fail |
+| `max_staleness` | `4` | How many optimizer steps old a model call may be when it is trained on. An older one is dropped, and a conversation that old loses its adapter, so its remaining model calls fail |
 | `logging_steps` | `10` | Optimizer steps between two log entries, a number of steps rather than a share of the run as in `tuning.logging_steps` |
-| `save_steps` | `0.25` | How often the adapter is saved, as a fraction of the train rollout specs times `num_train_epochs`. Above 0, at most 1 |
+| `save_steps` | `0.25` | How often the adapter is saved, as a fraction of the train scenarios times `num_train_epochs`. Above 0, at most 1 |
 | `memory_optimized_training` | `1` | `0` or `1`, as in `tuning.memory_optimized_training`; there's no level `2` |
 
 ## evaluation

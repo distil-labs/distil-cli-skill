@@ -56,7 +56,9 @@ empty split: `../references/data-preparation/overview.md` § Empty splits.
 A downloaded Dataset also holds `turn_by_turn_train.jsonl` and `turn_by_turn_test.jsonl`, which
 the platform made from the rows. After a change to `train.jsonl` or `test.jsonl`, delete the
 matching `turn_by_turn_*.jsonl` before the upload, so that it is built again from the changed
-rows. The CLI warns when a split file is newer than its turn-by-turn file.
+rows. For rows from rollout simulation, edit the turn-by-turn file instead of deleting it
+(`../references/data-preparation/overview.md` § The Dataset directory). The CLI warns when a
+split file is newer than its turn-by-turn file.
 
 **`tools.py` and scenarios.** Put `tools.py`, `test_rollout_specs.jsonl` and
 `train_rollout_specs.jsonl` into the directory (`../references/tools-py-contract.md`,

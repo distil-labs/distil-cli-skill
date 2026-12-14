@@ -22,7 +22,9 @@ finds. With no scenarios from the user, follow § No scenarios from the user.
 
 ## Step 1: Take stock, and make the test rows from traces
 
-The test-set Dataset starts as the root Dataset. Two things can be in it already:
+The test-set Dataset starts as the root Dataset. With Entry B it already holds the user's
+labelled rows in `test.jsonl`: they are turn-by-turn test rows, the second signal, like the
+relabelled traces below. Two more things can be in it:
 
 1. **The user's scenarios.** The root Dataset holds them as `test_rollout_specs.jsonl`, written
    from the agreed task description (`references/rollout-specs.md` § Writing a scenario): the
@@ -38,7 +40,7 @@ The test-set Dataset starts as the root Dataset. Two things can be in it already
 Every later step of this phase runs on the Dataset this step ends with: the root Dataset, or the
 relabelling run's Dataset.
 
-**No test rows.** With no traces and no generated scenarios, the test split has scenarios and no
+**No test rows.** With no rows from the user and no traces, the test split has scenarios and no
 rows. The project then has no second signal: trainings report no scores, and the deployment
 check of Phase 5 has no rows to run. Record it in the run log header.
 
@@ -83,7 +85,8 @@ writes its own). The run adds the new scenarios to `test_rollout_specs.jsonl`, a
 conversations the teacher played on them as test rows.
 
 A run into the test split is reviewed for its scenarios, not for the teacher's conversations
-(`playbooks/make-rows.md` § Source `rollouts`, the test split): a scenario with a goal the tools
+(`playbooks/make-rows.md` § Source `rollouts`: the settings that decide quality, paragraph
+"The test split"): a scenario with a goal the tools
 cannot reach, or with records that contradict the user's story, fails every model and measures
 nothing. The full run's review must pass before the test scenarios go to the user. If the reviews
 keep failing after the settings are settled, the teacher is the limit: propose a stronger
@@ -98,7 +101,7 @@ the project directory that gives the group of every scenario, keyed by the scena
 `rollout_specific_user_instructions`: every evaluation returns each conversation with its
 scenario, so scores per group are computed with this file. Scores are reported per group, because
 the user's scenarios usually track production best, and a group every model passes measures
-nothing. List the scenarios the review flagged as debatable in a flagged-scenarios file.
+nothing. List the scenarios the review flagged as debatable in the flagged-rows file.
 
 ## Step 5: Agreement, target and noise
 
@@ -138,7 +141,7 @@ student's score to the user.
 ## No scenarios from the user
 
 When the user brought no scenarios, every item of the scope is a gap, and Steps 2 to 4 fill them
-all with generated scenarios. Three things keep such a test set a measure:
+all with generated scenarios. Four things keep such a test set a measure:
 
 - **A different teacher from training.** Write the test scenarios with a test-scenario teacher
   other than the agreed teacher, which later writes the training scenarios
@@ -178,14 +181,20 @@ verdict, the judge instructions leave something open. Write the rule into the jo
 first (`llm_as_a_judge_instructions`, and `task_description` when the assistant's behaviour is
 affected), as a new version recorded in the run log, and agree it with the user as above. When
 the disagreement is about one scenario alone, add an evaluation criterion to that scenario
-instead. Either change makes earlier scores incomparable: re-run Step 5, score the best model
-again, and start a new ledger section. Train conversations made under the old rule still teach
-it: when the rule changes what the assistant should do, the next iteration's change is to add
-conversations made under the new `task_description`.
+instead. A scenario carries its own copy of the task description, and every evaluation and rollout RL
+run plays that copy. So after a change to `task_description`, write
+`assistant_spec.system_prompt` and `task_specific_user_instructions` again in every test and
+train scenario and upload the files (`references/rollout-specs.md` § Writing a scenario). Either
+change makes earlier scores incomparable: re-run Step 5, score the best model again, and start a
+new ledger section. Train conversations made under the old rule still teach it, and their
+turn-by-turn rows keep the old system prompt. When the rule changes what the assistant should
+do, the next iteration first drops the train conversations the rule applies to, with their
+scenarios and turn-by-turn rows (`playbooks/make-rows.md`), then adds conversations made under
+the new `task_description`.
 
 ## Record
 
 The test-set Dataset id, the coverage table, the scenario groups and the file that maps scenarios
-to them, the flagged-scenarios file, the target, the noise, the base student's score, the
+to them, the flagged-rows file, the target, the noise, the base student's score, the
 baseline, the number of conversations each evaluation left out, and whether the test split has
 rows. Mark Phase 3 done.

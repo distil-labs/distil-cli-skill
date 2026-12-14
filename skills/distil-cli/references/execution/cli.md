@@ -297,12 +297,13 @@ runs). Build it once per Dataset, then train on it with each student's config, s
 
 ```bash
 distil dataset download -d smoke-data <dataset-id>                    # free
-for split in train:128 test:32; do
-  file=smoke-data/${split%%:*}.jsonl
+for split in train:128 test:32 turn_by_turn_train:128 turn_by_turn_test:32; do
+  file=smoke-data/${split%%:*}.jsonl     # training reads the turn-by-turn files when they have rows
+  [ -s "$file" ] || continue
   awk '{ print length($0) "\t" $0 }' "$file" | sort -t$'\t' -k1,1nr \
     | head -n "${split##*:}" | cut -f2- > "$file.tmp" && mv "$file.tmp" "$file"
 done
-rm smoke-data/traces.jsonl                    # training reads train and test only
+rm smoke-data/traces.jsonl                    # training does not read traces
 distil dataset create --data smoke-data       # Upload successful. Dataset ID: <smoke-dataset-id>
 
 # edit smoke-qwen3.5-4b/config.yaml from the student's config: tuning.num_train_epochs: 1
@@ -389,8 +390,8 @@ job is between runs.
 
 ### Cancel a job
 
-A teacher evaluation, a student evaluation, a dataset expansion (relabelling or synthetic data
-generation) or a training can be cancelled any time before it finishes. Cancel only when the user asks for it or agrees to
+A teacher evaluation, a student evaluation, a dataset expansion (relabelling, synthetic data
+generation or rollout simulation) or a training can be cancelled any time before it finishes. Cancel only when the user asks for it or agrees to
 it: the job's work is lost.
 
 ```bash

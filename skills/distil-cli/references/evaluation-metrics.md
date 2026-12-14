@@ -126,7 +126,7 @@ Use judgement to put these together. Some guidelines:
 that wrote the test references: that teacher's own score on its references is inflated. The
 target is reached when the best score is above it, or below it by no more than the noise.
 
-**`closed`.** The share of the base → teacher gap the student closed:
+**`closed`.** The share of the base → target gap the student closed:
 
 ```
 closed = (score - base) / (target - base)     # each term is the primary metric

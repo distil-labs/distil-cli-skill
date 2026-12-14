@@ -28,7 +28,7 @@ The job does not read traces. Relabelling turns traces into rows (`relabel-trace
 | `rollouts.general_user_simulator_instructions` | `config.yaml` | How the simulated user behaves in every generated scenario: how they write, how much they volunteer, when they stop. The default plays a person who types to an AI assistant. Change it when production users write differently, for example in a voice transcript |
 | `rollouts.spec_validation_instructions` | `config.yaml` | An LLM validator of each generated scenario, before it is played: reject records that contradict the user's story, or goals the tools cannot reach. It reads the scenario and the system prompt, not the tool definitions or `tools.py`, so the instructions have to say what the tools can do. Its model is `rollouts.spec_validation_model_name` |
 | `synthgen.validation_instructions` | `config.yaml` | An LLM validator of each played conversation: reject conversations in which the assistant did something the data should not teach. Its model is the judge model (`evaluation.llm_as_a_judge_model_name`). A scenario is kept only with its conversation, so on the test split this also selects the scenarios |
-| `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | How many conversations the run adds to the split |
+| `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | About how many conversations the run adds to the split: it works in whole batches, so it can add up to one batch more |
 | `rollouts.max_total_turns` | `config.yaml` | The cap on messages in one conversation, user, assistant and tool messages together (default 16). A conversation that reaches it is dropped. The same setting caps the conversations of every rollout evaluation, so a project fixes it once |
 | `base.teacher_model_name` | `config.yaml` | Who plays the assistant, and by default who writes the scenarios and plays the user. `rollouts.spec_generation_model_name` and `rollouts.user_model_name` name other models for those two roles |
 | `synthgen.teacher_temperature` | `config.yaml` | The sampling temperature of the assistant and of the simulated user (default 0.7) |
@@ -49,10 +49,11 @@ dropped.
   or in which the assistant failed a turn, is dropped.
 - No simulator failed: the user simulator returned a message every time, and the tools' code
   could run. A tool that raises or gets wrong arguments does not drop the conversation: the
-  assistant sees the error and the conversation goes on. The conversation is dropped when
-  `init_state` fails, when the state is not plain JSON, when a call changes data outside the
-  state, or when more calls are lost to a timeout or a crash than
-  `rollouts.sandbox.max_call_retries` allows (`../references/tools-py-contract.md`).
+  assistant sees the error and the conversation goes on. The same holds for a tool that leaves
+  a state that is not plain JSON. The conversation is dropped when `init_state` fails or
+  returns a state that is not plain JSON, when a call changes data outside the state, or when
+  more calls are lost to a timeout or a crash than `rollouts.sandbox.max_call_retries` allows
+  (`../references/tools-py-contract.md`).
 - It is a valid conversation for the task, with at least one assistant turn to train on.
 - It differs enough from the conversations already in the split, in this run and in the other
   split, so a scenario generated into test never repeats a train conversation, and the reverse.

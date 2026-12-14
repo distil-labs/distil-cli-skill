@@ -23,8 +23,13 @@ downloaded directory is accepted unchanged by `dataset create --data`. The confi
 description are required. `tools.py` and the two rollout spec files are needed only by the jobs
 that play conversations. The two `turn_by_turn_*.jsonl` files are what training and turn-by-turn
 evaluation read: the platform derives them from the rows a job adds, and from uploaded rows when
-they are missing. After editing `train.jsonl` or `test.jsonl` by hand, delete the matching
-`turn_by_turn_*.jsonl` before uploading, so that it is rebuilt. Each data file is optional: a missing one is an empty
+they are missing. After editing `train.jsonl` or `test.jsonl` by hand, change the matching
+`turn_by_turn_*.jsonl` before uploading. For rows from an upload, relabelling or synthetic data
+generation, delete the turn-by-turn file, so that the upload rebuilds it from the changed rows.
+For rows from rollout simulation, edit the turn-by-turn file instead: remove the rows of each
+conversation you removed (each row is that conversation up to one assistant turn). Those rows
+are the model calls the simulation recorded and validated; a rebuild makes a row for every
+assistant turn, and the upload fails when one of them is not a valid row. Each data file is optional: a missing one is an empty
 split, and the expand operations fill the empty ones (`../platform.md` § The expand
 operations). All data files are JSONL.
 
