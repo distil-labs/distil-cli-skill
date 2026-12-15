@@ -243,6 +243,9 @@ Proprietary teachers run teacher evaluation only (`model-catalog.md` § Teacher 
 | `google.gemini-3.5-flash-thinking` | $56.00 | $192.00 |
 | `anthropic.claude-sonnet-5-5` | $16.00 | $56.00 |
 | `anthropic.claude-sonnet-5-5-thinking` | $64.00 | $224.00 |
+| `openai.gpt-6.1-sol` | $16.00 | $56.00 |
+| `openai.gpt-6.1-sol-medium-thinking` | $32.00 | $112.00 |
+| `openai.gpt-6.1-sol-thinking` | $64.00 | $224.00 |
 | `openai.gpt-6.2-sol` | $16.00 | $56.00 |
 | `openai.gpt-6.2-sol-thinking` | $64.00 | $224.00 |
 | `google.gemini-3.1-pro-preview-thinking` | $36.00 | $128.00 |
