@@ -126,7 +126,8 @@ there. Always pass the path into the run's `output/`
 (`../references/execution/cli.md` § Output layout).
 
 - `metrics.json` holds the base student's and the tuned student's scores, each a map from metric
-  name to a score from 0 to 1. A metric the run did not compute is `null`, not absent.
+  name to a score from 0 to 1. A metric the run did not compute is `null`, not absent. It is the
+  only turn-by-turn score of the base student: no other job scores it on the test rows.
 - `predictions.jsonl` holds the **tuned** model's predictions only, one test row per line with
   `prompt`, `completion` (the reference), `prediction` and that row's score under each metric
   name. The base student's per-row predictions are not available.

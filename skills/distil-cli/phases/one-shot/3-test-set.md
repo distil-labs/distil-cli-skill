@@ -87,6 +87,11 @@ test set later describes. Then, on the agreed test-set Dataset, run
 Present the target, the evaluation noise (and any unstable group) and the baseline to the
 user.
 
+The base student's score is not measured in this phase: no job scores the untrained student on
+the test rows. A teacher evaluation refuses a student, and a student evaluation plays only test
+scenarios. The first training reports it next to the tuned score (`jobs/train-model.md` § Pull
+the results). When the user asks for it before training, say so.
+
 ## No real rows
 
 When the user brought no rows (Entry C), every item of the scope is a gap, and Steps 2 to 4 fill

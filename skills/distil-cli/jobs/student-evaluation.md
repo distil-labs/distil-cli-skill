@@ -24,7 +24,9 @@ There is no smoke run: each run plays every test scenario.
   before any training. `--config` and `--job-description` both work.
 
 `--evaluation-type` takes only `rollouts`, the default. A turn-by-turn student evaluation is not
-available; a trained SLM's turn-by-turn scores are in `distil slm metrics` (`train-model.md`).
+available, and a teacher evaluation does not take a student (`teacher-evaluation.md`). The base
+and the trained student's turn-by-turn scores come only from training, in `distil slm metrics`
+(`train-model.md` § Pull the results).
 
 The student is sampled at `synthgen.teacher_temperature` (default 0.7) with at most
 `tuning.max_completion_length` tokens per turn, so two evaluations of one model differ.

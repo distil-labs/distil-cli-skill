@@ -81,7 +81,8 @@ QLoRA-only for 27B) are unchanged.
 Open-weight or proprietary. Distil only from an open-weight teacher. Proprietary models are **not
 suitable for distillation**: config load accepts them, but use them only in a teacher evaluation,
 to score the production model the student replaces. Never pick one as the teacher for relabelling,
-synthetic data generation or training.
+synthetic data generation or training. Student names are not teacher values: a teacher
+evaluation of a student is refused (`../jobs/teacher-evaluation.md`).
 
 | Family | Values | Distillation |
 |---|---|---|
