@@ -77,7 +77,9 @@ A job with tools needs one `tools.py`: plain Python that answers every tool call
 simulated conversation, from a state it builds for each conversation
 (`references/tools-py-contract.md`). A job without tools has none.
 
-- **The user has tool code or a mock backend:** port it with `playbooks/port-tools-py.md`.
+- **The user has tool code or a mock backend:** port it with `playbooks/port-tools-py.md`. Code
+  that holds only records, constants or default states, and no tool function, is not tool code:
+  it is a document for `playbooks/compose-tools-py.md`.
 - **The user has only the tool definitions:** write it with `playbooks/compose-tools-py.md`, from
   the scope item "The tools and their data".
 

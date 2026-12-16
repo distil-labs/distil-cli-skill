@@ -326,8 +326,10 @@ user's decision.
   dry run and log it.
 - **A test set only** ("help me build evals") → Phases 0–3.
 - **A `tools.py` only** ("port my tools to tools.py") → `playbooks/port-tools-py.md`, or
-  `playbooks/compose-tools-py.md` when there is no tool code to port. Read the compose playbook
-  whole before you open any trace, seed, train or test file of the Dataset.
+  `playbooks/compose-tools-py.md` when there is no tool code to port. Code that holds only
+  records, constants or default states, and no tool function, is a document for the compose
+  playbook, not code to port. Read the compose playbook whole before you open any trace, seed,
+  train or test file of the Dataset.
 - **A lookup** (a config parameter, a command, a metric, a model) → the reference in the file
   map below.
 - **One model for many system prompts** → `references/variable-system-prompts.md`.

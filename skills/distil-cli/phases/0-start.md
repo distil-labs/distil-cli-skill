@@ -162,7 +162,8 @@ rows only through relabelling (Phase 3, Phase 4).
      description (Phase 1);
    - on the rollout track, the tools' code or a mock backend → material for `tools.py` (Phase 1),
      and written test scenarios → candidate test scenarios (Phase 3). Neither goes into the first
-     Dataset.
+     Dataset. Code that holds only records, constants or default states, and no tool function,
+     is a document for `playbooks/compose-tools-py.md`, not code to port.
 2. **B2.** Convert them into the Dataset format (`references/data-preparation/overview.md` and the
    file for the task type). Remove fields that leak the answer, such as a rationale. When
    `tools.py` will be composed (`playbooks/compose-tools-py.md`), read no record of the traces
