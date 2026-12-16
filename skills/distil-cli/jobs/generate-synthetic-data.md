@@ -19,7 +19,7 @@ parent is unchanged.
 | `synthgen.mutators` | `config.yaml` | The dimensions the rows are spread over, one value sampled per call, weighted when the mix matters (`../references/mutators.md`). They shape the distribution, so they fit coverage: slices missing, rare or over-represented. For chat completion with tools, a mutator over the tools spreads rows across them (`../references/data-preparation/chat-completion.md` § Synthetic data with tools) |
 | `synthgen.validation_instructions` | `config.yaml` | An LLM validator that rejects rows against criteria you write (§ LLM validation below) |
 | `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | How many rows the run adds to the split |
-| the rest of `synthgen` | `config.yaml` | Volume and cleanliness, not what rows are about: `use_traces_as_context`, `validation_max_total_length`, `validation_similarity_threshold` (lower it for near-duplicates), `generation_in_single_call` and the exemplar counts, `teacher_temperature`, `clean_training_targets`, `output_is_json` (`../references/configuration.md` § synthgen) |
+| the rest of `synthgen` | `config.yaml` | Volume and cleanliness, not what rows are about: `use_traces_as_context`, `validation_max_total_length`, `validation_similarity_threshold` (lower it for near-duplicates), `generation_in_single_call` and the exemplar counts, `teacher_temperature`, `output_is_json` (`../references/configuration.md` § synthgen) |
 | `base.teacher_model_name` | `config.yaml` | Who writes the rows. A stronger teacher fixes errors that clearer instructions do not |
 | the split's rows | the parent Dataset | The examples. A run on the latest Dataset generates from every row in it, relabelled and generated alike; a run on an earlier Dataset generates from fewer |
 
@@ -79,8 +79,8 @@ What the job reads from the parent:
 
 - **The split's rows are the examples.** An empty split generates zero-shot, and the exemplar
   counts are capped to the rows there are; no rows then fix the format or style. A train split
-  that an earlier run expanded into per-turn rows (`clean_training_targets` or `enable_thinking`
-  on a multi-turn task) is refused as examples: generate from the Dataset before that run.
+  already split into per-turn rows (half or more of its rows are prefixes of other rows) is
+  refused as examples: generate from whole conversations.
 - **The other split is held out.** New rows that duplicate any row of it are dropped, so
   generating into test never leaks train rows, and the reverse.
 - **The traces are the context** when `use_traces_as_context` is true: `T + min(T, 1000)` of them

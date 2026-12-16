@@ -10,7 +10,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 |---|---|---|
 | `task` | required | The task the student solves: `question-answering` or `chat-completion`. See `task-types.md` |
 | `visual_task` | `false` | The task inputs carry images, as `data:image/...;base64` URIs. Question answering only; every model must be vision-capable. Image traces use the `openai_messages_with_images` observation format. Synthetic data generation and RLVR are rejected. See `visual-tasks.md` |
-| `enable_thinking` | `false` | The student is trained, evaluated and served with its chat template's thinking mode on. Synthetic data generation then writes the reasoning: the teacher produces it with each assistant message it generates, and a final backfill pass fills in what is still missing. Reasoning students only. See `reasoning-models.md` |
+| `enable_thinking` | `false` | The student is trained, evaluated and served with its chat template's thinking mode on. Synthetic data generation then writes the reasoning: the teacher produces it with each assistant message it generates. Uploaded rows keep the reasoning they carry. Reasoning students only. See `reasoning-models.md` |
 | `variable_system_prompt` | `false` | `false`: every example is trained, evaluated and served with the `task_description` as its system message, which replaces a system message found in a row or trace. `true`: every row and relabeled trace keeps its own system message (a row without one gets the `task_description`), and the served model reads the system message each request sends. See `variable-system-prompts.md` |
 | `student_model_name` | `Llama-3.2-1B-Instruct` | The base model that is fine-tuned into your student. See `model-catalog.md` |
 | `teacher_model_name` | `nvidia.nemotron-3.5-super-vl` | The model that generates the synthetic data and that the student learns from. See `model-catalog.md` |
@@ -134,7 +134,6 @@ ones in `tuning`. The conversations it plays follow § rollouts.
 | `mutators` | `[]` | Mutators applied during synthetic generation, one per dimension to vary. `mutators.md` |
 | `mutator_update_frequency` | `5` | Generation batches between two runs of the topic classifier, for every adaptive mutator. The batches in between are not classified; their counts are estimated from the classified ones. Classifying costs teacher calls, so a higher number is cheaper and coarser. `mutators.md` § Adaptive mutators |
 | `max_tool_calls_per_turn` | `null` (1 with tools declared, 0 without) | Chat completion only: the most tool calls one assistant message may contain. `unlimited` allows any number of parallel calls; `0` disallows tool calls. A job description without tools needs `0` or `null`; `question-answering` rejects any value above `0`. `data-preparation/chat-completion.md` § Tool calls per turn |
-| `clean_training_targets` | `false` | A final teacher pass that minimally repairs corrupted or truncated final assistant messages (the training targets). Expansion before it follows `base.should_expand_dataset`; with `false` only the supplied final-turn targets are cleaned |
 
 ### LLM validation
 
@@ -207,8 +206,9 @@ down to zero on an empty split.
 
 Inert: `evaluation.batch_size`, `synthgen.validation_max_answer_length`,
 `synthgen.parallel_llm_calls`, `synthgen.basic_mutators_to_use`,
-`tuning.use_lora`, `tuning.awq_quantize_tuned_model`, `tuning.train_eval_split`. They appear in every expanded
-config the platform returns and have no effect. Leave them untouched in a config you override, and do not
+`synthgen.clean_training_targets`, `tuning.use_lora`, `tuning.awq_quantize_tuned_model`,
+`tuning.train_eval_split`. They appear in every expanded config the platform returns and have
+no effect. Leave them untouched in a config you override, and do not
 add them to one you write.
 
 Also without effect: `evaluation.num_few_shot_examples` and
@@ -221,8 +221,7 @@ field feeds.
 ## Conversation expansion
 
 `base.should_expand_dataset` decides whether a conversation becomes one example per assistant
-turn. It applies to training, to evaluation, and to the expansion before
-`synthgen.clean_training_targets` and the reasoning backfill.
+turn. It applies to training and evaluation.
 
 | Value | Effect |
 |---|---|

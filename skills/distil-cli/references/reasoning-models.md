@@ -35,24 +35,23 @@ it writes carries the setting, so training inherits it and needs no override.
   it off.
 - Turning it on only at training, on a Dataset generated without it, trains an empty thinking
   block without an error. Generate again with it on instead.
-- `synthgen.train_generation_target: 0` skips generation and still writes reasoning onto the
-  existing train rows, which adds reasoning to a labelled set without generating new rows.
-- A run with it on expands multi-turn rows per turn, so a later top-up cannot use that
-  Dataset's train split as examples.
+- Generation writes reasoning only on the rows it generates; `synthgen.train_generation_target: 0`
+  generates nothing and adds no reasoning. To add reasoning to a labelled set, upload its rows as
+  traces and relabel them into the train split with `relabel: true` (`../jobs/relabel-traces.md`).
 
 ## Where the reasoning comes from
 
 1. **Relabelling.** Every relabelled assistant turn carries reasoning. Reasoning found in the
    trace (`reasoning_content`, or `reasoning` as OpenRouter and newer vLLM return it) is kept
    when it is correct, grounded and leads to the answer; missing or bad reasoning is written by
-   the teacher. With `relabel: false` the rows are written as traced and the backfill fills the
-   gaps. With `enable_thinking: false`, reasoning is removed from the traces.
+   the teacher. A correct answer is kept and only its reasoning added, so relabelling also adds
+   reasoning to answers the user vouches for. With `relabel: false` the rows are written as
+   traced, with whatever reasoning the traces have. With `enable_thinking: false`, reasoning is
+   removed from the traces.
 2. **Generation.** The teacher writes `reasoning_content` next to every assistant message it
-   generates.
-3. **Backfill.** After generation, a teacher pass writes reasoning on the final assistant message
-   of every training row that has none, uploaded and relabelled rows included. It changes only the reasoning,
-   costs one teacher call per row, and drops rows still without reasoning after a retry. The log
-   says `Reasoning backfill: kept X of Y`.
+   generates; generated rows without it are rejected.
+
+Nothing else writes reasoning: uploaded rows keep what they carry.
 
 The teacher writes in the first person, works the answer out rather than explaining it, rules
 out the nearest alternative, and invents no facts. Instructions on the style and length of the
@@ -69,7 +68,9 @@ reasoning go in `synthetic_data_generation_instructions` (`job-description.md`),
   ```
 - In train and test rows, a `reasoning` key, or any other key at the row's top level, is
   dropped without an error. Check the key name when the user supplies their own reasoning.
-- Reasoning is optional per row; the backfill fills the gaps. `test.jsonl` needs none.
+- Reasoning is optional per row: an uploaded train row without it is kept and trains an empty
+  thinking block, which teaches the student to skip reasoning. Supply it on every train row, or
+  relabel the rows (§ Where the reasoning comes from). `test.jsonl` needs none.
 - Conversations are split into one row per assistant turn, and only the final turn keeps its
   reasoning.
 - With `enable_thinking: false`, reasoning in the data is removed on read, so the same data
@@ -81,9 +82,9 @@ reasoning go in `synthetic_data_generation_instructions` (`job-description.md`),
   evaluation, reasoning included. A cut-off completion scores near zero. Training logs
   `tuning.max_completion_length (X) is below the longest training completion (Y)` when it is
   too low; raise it then.
-- `synthgen.validation_max_total_length` is also checked after the backfill, and rows that grew
-  past it are dropped. Backfill and length drops are not replaced, so compare the train row
-  count with the target after synthgen.
+- `synthgen.validation_max_total_length` counts the reasoning too, so long reasoning gets
+  generated and relabelled rows rejected. Raise it when the run log shows
+  `Serialized conversation exceeds max length` rejections.
 
 ## Evaluation
 

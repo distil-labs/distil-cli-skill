@@ -33,9 +33,11 @@ open-weight teacher: proprietary models are for teacher evaluation only.
 
 Never set `trace_processing.relabel: false`: the production answers would pass through
 unreviewed, and the student would learn to imitate the model it is meant to beat. Answers the
-user vouches for are uploaded as rows, not relabelled. With `base.enable_thinking: true`, every
-relabelled assistant turn carries reasoning (`../references/reasoning-models.md` § Where the
-reasoning comes from). Keep the thinking setting the same for every split and run.
+user vouches for are uploaded as rows, not relabelled, unless a reasoning student needs reasoning
+on them (`../references/reasoning-models.md` § Where to set it). With
+`base.enable_thinking: true`, every relabelled assistant turn carries reasoning
+(`../references/reasoning-models.md` § Where the reasoning comes from). Keep the thinking
+setting the same for every split and run.
 
 The new traces come only from the user's traffic: relabelling can only produce what the traces
 contain.
