@@ -123,6 +123,13 @@ synthgen:
 - The classifier sees validated examples only, so a value that validation keeps rejecting
   (format, length) is asked for again and again. Fix the value instead; adapting only spends
   teacher calls on it.
+- Set the frequency from the run's size. A run makes about
+  `ceil(train_generation_target / generation_iteration_size)` batches, and an update after the
+  last batch changes nothing, so it updates about `(batches - 1) // mutator_update_frequency`
+  times. Aim for at least 3 updates; with 2 or fewer the job logs a warning and the sampling
+  barely adapts. At the defaults (128 per batch, every 5 batches) a 10,000-row run gets 15
+  updates, but a 1,000-row run (8 batches) gets only 1: set `mutator_update_frequency: 2` (3
+  updates) or `1` (7 updates). Rejected examples add batches, so the count is a lower bound.
 - A smoke (128 examples, one batch at the default `generation_iteration_size`) ends before the
   first classifier run. Set `generation_iteration_size: 32` and `mutator_update_frequency: 1` in
   the smoke config to see it adapt, and restore both for the full run.
