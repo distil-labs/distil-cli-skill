@@ -92,7 +92,7 @@ evaluation of a student is refused (`../jobs/teacher-evaluation.md`).
 | Nemotron | `nvidia.nemotron-3.5-super-vl`, `nvidia.nemotron-3.5-super-vl-thinking` | Yes |
 | GPT OSS | `openai.gpt-oss-120b`, `openai.gpt-oss-120b-thinking` | Yes |
 | Anthropic Claude (proprietary) | `anthropic.claude-opus-5-5`, `anthropic.claude-opus-5-5-thinking`, `anthropic.claude-sonnet-5-5`, `anthropic.claude-sonnet-5-5-thinking` | No, teacher evaluation only |
-| OpenAI GPT-5 / GPT-6 (proprietary) | `openai.gpt-5-mini`, `openai.gpt-5.2`, `openai.gpt-5.2-thinking`, `openai.gpt-6-luna`, `openai.gpt-6-luna-thinking`, `openai.gpt-6.1-terra`, `openai.gpt-6.1-terra-thinking`, `openai.gpt-6.1-sol`, `openai.gpt-6.1-sol-medium-thinking`, `openai.gpt-6.1-sol-thinking`, `openai.gpt-6.2-sol`, `openai.gpt-6.2-sol-thinking` | No, teacher evaluation only |
+| OpenAI GPT-5 / GPT-6 (proprietary) | `openai.gpt-5-mini`, `openai.gpt-5.2`, `openai.gpt-5.2-thinking`, `openai.gpt-6-luna`, `openai.gpt-6-luna-low-thinking`, `openai.gpt-6-luna-thinking`, `openai.gpt-6.1-terra`, `openai.gpt-6.1-terra-thinking`, `openai.gpt-6.1-sol`, `openai.gpt-6.1-sol-medium-thinking`, `openai.gpt-6.1-sol-thinking`, `openai.gpt-6.2-sol`, `openai.gpt-6.2-sol-thinking` | No, teacher evaluation only |
 | Google Gemini (proprietary) | `google.gemini-3.1-pro-preview-thinking`, `google.gemini-3.1-flash-lite`, `google.gemini-3.8-flash`, `google.gemini-3.8-flash-thinking`, `google.gemini-3.7-flash`, `google.gemini-3.7-flash-thinking`, `google.gemini-3.6-flash`, `google.gemini-3.6-flash-thinking`, `google.gemini-3.5-flash`, `google.gemini-3.5-flash-thinking`, `google.gemini-3.5-flash-lite`, `google.gemini-3.5-flash-lite-thinking` | No, teacher evaluation only |
 
 A plain value and its `-thinking` twin point at the same model: the `-thinking` value turns the
@@ -100,7 +100,7 @@ reasoning mode on, the plain value turns it off. Some families name the effort i
 `-low-thinking` / `-high-thinking` (GLM 5.3), `-minimal-thinking` / `-medium-thinking`
 (Qwen3.8), `-low-thinking` / `-max-thinking` (Kimi K3, Kimi K3.1 Pro). Kimi K3 and Kimi K3.1 Pro
 turn reasoning off with their plain value; Qwen3.8 and
-GLM 5.3 always reason and have none. Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 Sol, GPT-6.2 Sol,
+GLM 5.3 always reason and have none. GPT-6 Luna turns reasoning off with its plain value, and runs at low effort with `-low-thinking` and at high effort with `-thinking`. Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 Sol, GPT-6.2 Sol,
 Gemini 3.5 to 3.8 Flash and Gemini 3.5 Flash Lite always reason too: their plain value runs at
 the lowest effort the model accepts and their `-thinking` value at high. GPT-6.1 Sol also has
 `-medium-thinking`, which runs at medium effort.
