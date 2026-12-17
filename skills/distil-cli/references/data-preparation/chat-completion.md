@@ -78,7 +78,7 @@ Students: rejected at config load for base Qwen3.5, Qwen3.6 and Qwen3.8 models a
 `-flexible-chat-template` variants are supported instead: `Qwen3.5-4B-flexible-chat-template`,
 `Qwen3.6-35B-A3B-flexible-chat-template` and `Qwen3.8-27B-flexible-chat-template`
 (`../model-catalog.md`); other Qwen3.5 sizes and Gemma 3 have no flexible variant. Granite 4.2,
-Llama 3, LFM2.5 and FunctionGemma render all three shapes. Qwen3 and Gemma 4 are accepted but
+Llama 3, LFM2.5, LFM3 and FunctionGemma render all three shapes. Qwen3 and Gemma 4 are accepted but
 train incorrectly on two assistant turns in a row.
 
 Use it only when the user's production histories have these shapes; otherwise keep the default.

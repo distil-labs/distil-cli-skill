@@ -20,7 +20,8 @@ every task type.
 `Qwen3-0.6B`, `Qwen3-1.7B`, `Qwen3-8B`, `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`,
 `Qwen3.5-4B-flexible-chat-template`, `Qwen3.5-9B`, `Qwen3.8-27B`,
 `Qwen3.8-27B-flexible-chat-template`, `Qwen3.6-35B-A3B`,
-`Qwen3.6-35B-A3B-flexible-chat-template`. Any other student fails config load with
+`Qwen3.6-35B-A3B-flexible-chat-template`, and the experimental `Qwen4-35B-A3B` and `LFM3-1.7B`.
+Any other student fails config load with
 `base.enable_thinking=true is not available for student model '<name>'`. For a 4B reasoning
 student use `Qwen3.5-4B`, not `Qwen3-4B-Instruct-2507`.
 
