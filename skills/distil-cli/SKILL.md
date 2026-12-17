@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.4.0"
+  version: "17.4.1"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -83,6 +83,23 @@ Words for simulated conversations, used the same way in every file:
 | simulated user | the user's side of a conversation, written by a model, the **user simulator** |
 | rollout evaluation | scoring a model by playing every test scenario with it: a teacher evaluation with `--evaluation-type rollouts`, or a student evaluation |
 | turn-by-turn rows | one row for each assistant turn of a conversation: what fine-tuning trains on and what a turn-by-turn evaluation scores |
+
+## What the work costs
+
+Jobs that run a model cost money: teacher and student evaluations, the three expand operations,
+training and deployments. They are paid from the user's prepaid balance on the platform, in US
+dollars. Everything else is free: uploads, Datasets from traces, downloads, inference endpoints
+and API keys. A billed job is priced from its data and config. `--dry-run` shows that price and
+the balance before anything starts, and submitting charges that price at once: it is fixed
+when you submit, not metered by what the job ends up using. Failed and cancelled 
+jobs are refunded (rules apply). Numbers and rules: `references/platform.md` § Billing.
+
+Explain this to the user before you quote a first price, in two or three sentences and with
+their balance, so they never see a dollar figure without knowing what it is. For example:
+"Building the model runs paid jobs on distil labs (evaluations, data generation, training,
+deployment), paid from your prepaid balance, now $187.60. I'll show you each job's price before
+I start it, and a job that fails is refunded. When we plan the build, we'll agree a budget for
+all of it."
 
 ## Rules
 
@@ -323,7 +340,8 @@ user's decision.
 
 - **A single platform job** ("run a teacher eval", "train on this Dataset", "deploy this model",
   "evaluate this model on my scenarios") → the matching file in `jobs/`. Still price it with a
-  dry run and log it.
+  dry run and log it, and when the user has not yet heard what the work costs, tell them first
+  (§ What the work costs).
 - **A test set only** ("help me build evals") → Phases 0–3.
 - **A `tools.py` only** ("port my tools to tools.py") → `playbooks/port-tools-py.md`, or
   `playbooks/compose-tools-py.md` when there is no tool code to port. Code that holds only

@@ -13,6 +13,9 @@ Install or update the CLI and this skill and sign in (`references/execution/READ
 the CLI), choose the backend, and create the project directory and `log.md` (`playbooks/run-log.md`). Copy the user's
 files into `raw-inputs/` unchanged.
 
+Read the balance (`distil billing balance`, or `balance()` on the REST API), tell the user what
+the work costs (`SKILL.md` § What the work costs), and write the balance in the run log.
+
 ## Step 2: Choose the task type and the track
 
 The skill builds a model on one of two tracks. You choose the track; the user is not expected to
