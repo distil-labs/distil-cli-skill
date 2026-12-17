@@ -118,7 +118,7 @@ ones in `tuning`. The conversations it plays follow § rollouts.
 
 | Parameter | Default | Notes |
 |---|---|---|
-| `train_generation_target` | `10000` | Synthetic rows one `generate-synthetic-data-train` run adds to the train split; `0` generates nothing. A target, not an exact count: generation runs in `generation_iteration_size` batches until the target is met, so the result can exceed it by up to one batch |
+| `train_generation_target` | `1000` | Synthetic rows one `generate-synthetic-data-train` run adds to the train split; `0` generates nothing. A target, not an exact count: generation runs in `generation_iteration_size` batches until the target is met, so the result can exceed it by up to one batch |
 | `test_generation_target` | `0` | Synthetic rows one `generate-synthetic-data-test` run adds to the test split; `0` generates nothing. Same rounding |
 | `use_traces_as_context` | `true` | The traces in the dataset serve as context for generation and the used ones leave the dataset: `T + min(T, 1000)` for a target of T, or all that are left. Below `min(T / 4, 10)` traces the job logs a warning and generates without context; with `false` it generates without context. Either way it leaves the traces alone. `platform.md` § The expand operations |
 | `generation_in_single_call` | `4` | Examples generated per teacher call |
@@ -132,7 +132,7 @@ ones in `tuning`. The conversations it plays follow § rollouts.
 | `teacher_max_tokens` | `32000` | Maximum tokens in one teacher response. Kept well below typical context limits, so the reserved output does not crowd out large (for example multi-image) prompts |
 | `output_is_json` | `false` | Question answering only: only synthetic rows whose output is valid JSON are generated. Answers in uploaded data must also be valid JSON. Teacher evaluation and student evaluation also request JSON mode from the model (`response_format` of type `json_object`) |
 | `mutators` | `[]` | Mutators applied during synthetic generation, one per dimension to vary. `mutators.md` |
-| `mutator_update_frequency` | `5` | Generation batches between two runs of the topic classifier, for every adaptive mutator. The batches in between are not classified; their counts are estimated from the classified ones. Classifying costs teacher calls, so a higher number is cheaper and coarser. `mutators.md` § Adaptive mutators |
+| `mutator_update_frequency` | `2` | Generation batches between two runs of the topic classifier, for every adaptive mutator. The batches in between are not classified; their counts are estimated from the classified ones. Classifying costs teacher calls, so a higher number is cheaper and coarser. `mutators.md` § Adaptive mutators |
 | `max_tool_calls_per_turn` | `null` (1 with tools declared, 0 without) | Chat completion only: the most tool calls one assistant message may contain. `unlimited` allows any number of parallel calls; `0` disallows tool calls. A job description without tools needs `0` or `null`; `question-answering` rejects any value above `0`. `data-preparation/chat-completion.md` § Tool calls per turn |
 
 ### LLM validation

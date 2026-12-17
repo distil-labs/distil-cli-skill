@@ -244,7 +244,7 @@ one from `dataset create-from-traces` returns it normalised (comments dropped).
 
 A config with a complete `base` but no `synthgen` or `tuning` section is accepted, and those
 sections take their defaults with no error: against a parent with `train_generation_target: 512`
-and a list of `mutators`, a base-only override runs with `train_generation_target: 10000` and
+and a list of `mutators`, a base-only override runs with `train_generation_target: 1000` and
 no mutators. A config missing `base.task` is refused with `Invalid config: ... base.task Field
 required`.
 

@@ -65,7 +65,7 @@ synthetic-data-generation-<split>/
 The input is a Dataset id. Read its config and job description into `input/`, edit the settings
 for this run, and keep the whole files: an override replaces each file whole, and an omitted
 field or section takes the library default, not the parent's value. A base-only config runs with
-`train_generation_target: 10000` and no mutators (`../references/execution/cli.md` § Overrides).
+`train_generation_target: 1000` and no mutators (`../references/execution/cli.md` § Overrides).
 
 ```bash
 distil dataset download-metadata -d synthetic-data-generation-<split>/smoke-1/input <dataset-id>
