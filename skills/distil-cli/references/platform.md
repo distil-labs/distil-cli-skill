@@ -142,7 +142,9 @@ never costs the full run any traces.
 
 Never continue from a smoke's Dataset: its config carries the smoke values and, for training,
 it holds a fraction of the rows. The full run, and every expand after it, is submitted on the
-Dataset the smoke was made from, with the planned values.
+Dataset the smoke was made from, with the planned values. The one exception is rollout
+simulation: its full run builds on the passing smoke's Dataset, keeping the smoke's reviewed
+conversations and pricing from them (`../jobs/rollout-simulation.md` § Step 3).
 
 Teacher evaluation, student evaluation and rollout RL have no smoke run.
 

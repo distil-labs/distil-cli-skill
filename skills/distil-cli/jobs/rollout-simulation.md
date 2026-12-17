@@ -91,7 +91,8 @@ distil dataset download-metadata -d rollout-simulation-<split>/smoke-1/input <da
 ```
 
 A **smoke** is the same override with the split's target set to the smoke size from the run log
-header. A **full run** sends the settings of the last passing smoke with the planned target.
+header, on the parent. A **full run** sends the settings of the last passing smoke on that smoke's
+Dataset, with the planned target less the conversations the smoke added (Step 3).
 
 ## Step 2: Price it
 
@@ -110,7 +111,15 @@ https://app.distillabs.ai/billing.
 
 ## Step 3: Submit
 
-Submit on the parent, never on a smoke's Dataset:
+Submit a smoke on the parent, and the full run on the last passing smoke's Dataset. That Dataset
+holds the parent's files and the smoke's reviewed conversations and scenarios, so the full run is
+priced from real conversations, even when the parent holds none, and appends to them:
+
+- Set the target to the planned count less the conversations the smoke added: the target counts
+  what a run adds.
+- The scenario writer reads the smoke's conversations as examples, and a new conversation too
+  alike to one of them is dropped as a duplicate.
+- Its config carries the smoke target; the full run's override replaces it (Step 1).
 
 ```bash
 distil dataset rollout-simulation-<split> --output json --config <input>/config.yaml \
@@ -118,7 +127,8 @@ distil dataset rollout-simulation-<split> --output json --config <input>/config.
 ```
 
 Check the exit code (an error prints `{"error": …}`). Record the new Dataset id in the run log's
-lineage, with the parent, and give the user https://app.distillabs.ai/datasets/<new-id>.
+lineage, with the Dataset it was submitted on as the parent, and give the user
+https://app.distillabs.ai/datasets/<new-id>.
 To stop it before it finishes: `../references/execution/cli.md` § Cancel a job.
 
 ## Step 4: Wait and pull

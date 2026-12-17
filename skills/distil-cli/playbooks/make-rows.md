@@ -129,9 +129,10 @@ instruction.
 ## Step 2: Smoke
 
 Price it with `--dry-run`, add the price to the run log, and submit the smoke on the **same
-parent** as the full run, at the smoke size (`references/platform.md` § Smoke runs). A smoke writes
-a side branch, so the parent keeps everything it holds. Never continue from a smoke's Dataset: the
-full run goes on the parent. Download the smoke's Dataset into the run directory's `output/`.
+parent** as every other smoke, at the smoke size (`references/platform.md` § Smoke runs). A smoke
+writes a side branch, so the parent keeps everything it holds. Never continue from a smoke's
+Dataset: the full run goes on the parent, except for `rollouts`, whose full run builds on the
+passing smoke's Dataset (`jobs/rollout-simulation.md` § Step 3). Download the smoke's Dataset into the run directory's `output/`.
 
 - **Source `traces`:** set `trace_processing.num_<split>_relabelled` to the smoke size. The job
   refuses to run when the parent holds fewer distinct traces than that. The price is the relabelled
@@ -232,7 +233,7 @@ removes the defects you know about. It does not show that the fix worked.
 
 Price it with `--dry-run`, add the price to the run log, and submit it on the parent with the
 planned count (`num_<split>_relabelled` for `traces`, `<split>_generation_target` for `synthgen`
-and `rollouts`).
+and `rollouts`; for `rollouts`, on the passing smoke's Dataset as Step 2 says).
 Download the result into `full-N/output/` and check the row count against the plan. Relabelling
 drops traces that fail its filters or validation, and generation drops duplicates and rows the
 validator rejects; the job log says how many (`references/execution/cli.md` § Monitor). For
