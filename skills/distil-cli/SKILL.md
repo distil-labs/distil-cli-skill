@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.3.2"
+  version: "17.4.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -66,7 +66,7 @@ tracks.
 
 One entity holds the data: the **Dataset**, with `config.yaml`, `job_description.json`,
 `traces.jsonl`, `train.jsonl` and `test.jsonl` (any data file may be empty). For simulated
-conversations it also holds `tools.py`, the code that answers the model's tool calls, and the
+conversations it also holds `tools.py`, the code that answers the model's tool calls, its data files in `tools_data/`, and the
 scenarios to play, `train_rollout_specs.jsonl` and `test_rollout_specs.jsonl`. A Dataset is
 uploaded, created from a traces object, or produced from another Dataset by an expand operation:
 relabel traces, generate synthetic rows, or simulate conversations, each into the test or the

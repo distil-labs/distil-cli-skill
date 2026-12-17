@@ -8,7 +8,7 @@ A ported `tools.py` has five parts, in this order:
 
 1. Imports, from the standard library only (`tools-py-contract.md` § File).
 2. Shims: short classes and functions that replace the framework and third-party names that the tool bodies use. A shim keeps the original name, so the body that calls it does not change.
-3. Read-only reference data as module constants. No call changes them.
+3. Read-only reference data as module constants, or the path to it in `tools_data/` when it is more than a short literal. No call changes them.
 4. `init_state(initial_state)`, which builds the dialogue's state.
 5. The tool bodies, grouped by source file. Each group starts with a comment that names the source file.
 
@@ -22,7 +22,7 @@ Classify each dependency of a tool by what the original depends on. Each kind ha
 | --- | --- |
 | Plain Python and mock data | The data that tools change goes into `initial_state`. The rest stays as constants. |
 | An agent framework | A shim with the framework's names over `_state`. The tool bodies stay as they are. `async def` becomes `def`. |
-| A database | Tables become lists or dicts in `_state`, keyed by `str`. Queries become lookups in a shim. |
+| A database | Tables become lists or dicts in `_state`, keyed by `str`. Queries become lookups in a shim. Tables that no tool changes can go into a read-only SQLite file in `tools_data/` instead (`tools-py-writing-rules.md` § Use SQLite read-only). |
 | A network service | The client becomes a shim that reads and writes `_state`. Errors follow the real API: the same error values or exceptions that production returns. |
 
 Plain Python and mock data. A mock dict that a tool changes moves into the state, and the body reads it from `_state`:
@@ -74,6 +74,8 @@ Neither the port nor any test calls a live service or a live database. A tool ca
 Data that a tool changes goes into `initial_state`, and `init_state` puts it into the state. Data that no call changes stays as module constants. This keeps the state small, under `max_state_chars` (`tools-py-contract.md` § Limits), because the state goes with every call and only the changed data must go there.
 
 Data that no tool changes can still belong in `initial_state`. Sort it by its scope in production. Data that is the same for every conversation, for example a product catalog, fares or a policy, stays as constants. Data that in production belongs to the caller or to one conversation, for example their account, orders or device, varies between real conversations. The original often holds one fixed caller, because its data is a mock or a test fixture. As constants, that caller is the same in every rollout. In `initial_state`, each rollout spec can describe a different caller, so the dialogues vary as production does. The cost is a larger state on every call. Propose the split in the port plan, and the user decides. If the user does not decide, keep the data as the original holds it.
+
+Constants that are more than a short literal go into a data file in `tools_data/`, and so does a data file that the original loads. `tools.py` is at most 100,000 bytes, and the scenario writer reads all of it. The docstring of `tools.py` then describes the data, because the scenario writer sees only the names and sizes of the data files (`tools-py-writing-rules.md` § Put shared data in tools_data/).
 
 `init_state` copies the data that it keeps from `initial_state`, for example with `copy.deepcopy`, and does not return the caller's dicts or lists. It raises an exception when `initial_state` does not fit the state shape, so a bad spec fails at `init_state` and not at a later call.
 

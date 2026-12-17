@@ -2,7 +2,7 @@
 
 Creates a Dataset without running a job, in one of two ways: upload a prepared directory
 (`config.yaml`, `job_description.json` and any of `train.jsonl`, `test.jsonl`, `traces.jsonl`,
-and for simulated conversations `tools.py`, `test_rollout_specs.jsonl` and
+and for simulated conversations `tools.py`, `tools_data/`, `test_rollout_specs.jsonl` and
 `train_rollout_specs.jsonl`), or create a traces object and a Dataset from it with a config and
 a job description. The new
 Dataset has no parent Dataset; every later expand, evaluation and training starts from a chain
@@ -37,6 +37,7 @@ dataset-uploads/<name>/          # the directory uploaded, exactly as sent
 ├── job_description.json
 ├── train.jsonl, test.jsonl, traces.jsonl   # any subset
 ├── tools.py, test_rollout_specs.jsonl, train_rollout_specs.jsonl   # any subset; uploaded only with --data
+├── tools_data/                   # data files that tools.py reads, uploaded only with --data
 └── run.md                        # the command, the new id, the row counts
 ```
 
@@ -67,6 +68,8 @@ flag for a single one, and a Dataset created from a traces object has none. The 
 their form: `tools.py` needs a job description with tools and a function for every tool, and
 every scenario needs an `environment_spec` exactly when the job description has tools. It does
 not run `tools.py`, so run `init_state` on each scenario yourself.
+
+**`tools_data/`.** The data files that `tools.py` reads go in `tools_data/` next to it (`../tools-py-contract.md` § Data). `--data` uploads every file under it, without `__pycache__` and dotfiles, after a check of the platform's rules: at most 1,000 files and 64 MiB, no `.py` file, and no SQLite file in WAL mode.
 
 **From an inference endpoint's records.** Two routes
 (`../references/inference-endpoints.md` § From records to a traces object):
@@ -100,7 +103,7 @@ distil dataset create --config <config.yaml> --job-description <job_description.
 ```
 
 The per-file flags cannot be combined with `--data`; with them, `--config` and
-`--job-description` are required and only the files named are uploaded. `tools.py` and the
+`--job-description` are required and only the files named are uploaded. `tools.py`, `tools_data/` and the
 scenario files have no flag: use `--data`.
 
 From a traces object (`../references/execution/cli.md` § The traces object):

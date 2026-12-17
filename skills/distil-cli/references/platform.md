@@ -57,7 +57,7 @@ Each operation reads one Dataset and writes a new one with rows added to one spl
 | `rollout_simulation_train` | `tools.py`, the `train.jsonl` rows as examples | `synthgen.train_generation_target` simulated conversations in `train.jsonl`, and their scenarios in `train_rollout_specs.jsonl` |
 
 Every expand copies the rest of the parent to the new Dataset unchanged: the other split, the
-config and the job description (unless overridden), `tools.py` and both scenario files. Rollout
+config and the job description (unless overridden), `tools.py`, `tools_data/` and both scenario files. Rollout
 simulation reads no traces and leaves them in the Dataset. Four rules apply to relabelling and
 generation:
 

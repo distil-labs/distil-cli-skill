@@ -85,7 +85,7 @@ simulated conversation, from a state it builds for each conversation
 
 Both playbooks hold their own approvals by the user, and neither calls a live service. Their
 last step uploads a Dataset with `tools.py`. Skip that step here: the root Dataset that Phase 2
-creates carries `tools.py`, and the upload checks the file in the same way. Record which parts of
+creates carries `tools.py` and its `tools_data/`, and the platform checks the files when that Dataset is created. Record which parts of
 the state a scenario can set (`initial_state`), because Phase 3 writes test scenarios with them.
 
 ## Exit

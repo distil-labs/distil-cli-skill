@@ -86,17 +86,19 @@ a directory, and the CLI uploads the files in it by name:
 | Command | Required in `--data <dir>` | Optional |
 |---|---|---|
 | `distil traces upload` | `traces.jsonl` | none |
-| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split. With `--data` also `tools.py`, `test_rollout_specs.jsonl`, `train_rollout_specs.jsonl` and the two `turn_by_turn_*.jsonl` files, when the directory holds them |
+| `distil dataset create` | `config.yaml`, `job_description.json` | `train.jsonl`, `test.jsonl`, `traces.jsonl`; a missing one is stored as an empty split. With `--data` also `tools.py`, `test_rollout_specs.jsonl`, `train_rollout_specs.jsonl`, the two `turn_by_turn_*.jsonl` files and every file under `tools_data/`, when the directory holds them |
 | `distil slm create` | `model.tar`, `config.yaml` | none |
 
 `config.yml` is accepted for `config.yaml`. The per-file flags (`--traces`, `--train`, `--test`,
 `--config`, `--job-description`, `--model`) replace one path each, and combining them with
 `--data` is refused; with per-file flags, `dataset create` needs `--config` and
-`--job-description` and any of the other three. `tools.py`, the scenario files and the turn-by-turn files travel only with `--data`. Only
+`--job-description` and any of the other three. `tools.py`, `tools_data/`, the scenario files and the turn-by-turn files travel only with `--data`. Only
 the files given are uploaded: the platform reads a missing data file as "this Dataset has none
 of this kind". A file named but not found is reported before anything uploads.
 
-The download commands write these same names, so a downloaded directory is accepted unchanged
+`dataset create --data` uploads every file under `<dir>/tools_data/` at its path relative to `tools_data/`, and skips `__pycache__` directories and files whose names start with a dot. The API checks the files with the platform's rules when it creates the dataset (`../tools-py-contract.md` § File): a `tools.py` next to them, at most 1,000 files and 64 MiB, and no `.py` file. If a file breaks a rule, `dataset create` fails and names the reason. A SQLite file in WAL mode is rejected later, when a job loads the dataset.
+
+The download commands write these same names, and `dataset download` writes the files of `tools_data/` at their relative paths, so a downloaded directory is accepted unchanged
 by `dataset create --data`. That is how a change to the rows is made, since no override reaches
 the data.
 

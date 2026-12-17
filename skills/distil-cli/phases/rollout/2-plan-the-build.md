@@ -58,7 +58,7 @@ When the user has provided test scenarios:
    `init_state` of `tools.py` on each one's `initial_state` in plain Python. The platform does
    not make this check for scenarios you upload.
 2. Upload a Dataset with the first Dataset's files, the draft job description, the config with
-   the agreed models and length cap, `tools.py`, and the scenarios as `test_rollout_specs.jsonl`
+   the agreed models and length cap, `tools.py` with its `tools_data/`, and the scenarios as `test_rollout_specs.jsonl`
    (`jobs/create-dataset.md`).
 3. Run one rollout teacher evaluation on it (`jobs/teacher-evaluation.md` § Rollout evaluation).
 
@@ -92,7 +92,7 @@ word. Rules the user adds or clarifies go into the data-making settings instead 
 
 The user agrees the job description. Once agreed, the job description is not changed, and
 neither are the judge instructions in it, the judge model, the user simulator, the length cap,
-the turn retries (`rollouts.max_turn_retries`) and `tools.py`.
+the turn retries (`rollouts.max_turn_retries`) and `tools.py` with its `tools_data/`.
 
 Create the **root Dataset** as one upload (`jobs/create-dataset.md`) that holds:
 
@@ -100,12 +100,12 @@ Create the **root Dataset** as one upload (`jobs/create-dataset.md`) that holds:
 - the agreed config, with these settings written out so that no later run changes them by
   accident: `evaluation.llm_as_a_judge_model_name`, `rollouts.user_model_name` and
   `rollouts.max_total_turns`;
-- `tools.py`;
+- `tools.py`, and `tools_data/` when it has data files;
 - the data the first Dataset held;
 - the user's scenarios as `test_rollout_specs.jsonl`, written from the agreed task description,
   when the user provided any.
 
-`tools.py` and the scenario files can be added to a Dataset only by an upload. So with Entry A,
+`tools.py`, `tools_data/` and the scenario files can be added to a Dataset only by an upload. So with Entry A,
 download the Dataset that was created from the traces, add the files to its directory and upload
 that. Every expand copies them to the new Dataset unchanged, and every later Dataset descends
 from the root.

@@ -97,6 +97,8 @@ With fewer than 10 trace conversations after item 2 merges the chains, hold out 
 
 Design the state: one plain JSON object that holds every record the tools read or change (`references/tools-py-contract.md` § State). Decide which parts a scenario sets through `initial_state` (the customer, their orders, the stock) and which are the same in every conversation. Read `replay.jsonl` and `seeds.jsonl` now to see the records that the tools return. Complete the inventory of step 1 from them.
 
+Data that is the same in every conversation and more than a short literal, such as a catalog, a database or a corpus to search, goes in `tools_data/` next to `tools.py` (`references/tools-py-writing-rules.md` § Put shared data in tools_data/). Read it through a path built from `__file__`, and describe it in the docstring of `tools.py`, because the scenario writer sees only the names and sizes of the data files. A SQLite file is in rollback mode (§ Use SQLite read-only). A corpus gets a table of contents in the docstring, one line per document with its title and topic, and a large corpus goes into a SQLite file with an FTS5 index (§ Give a corpus a table of contents, § Search a large corpus with SQLite FTS5). Write the data and its description with one build script, and keep it in `<model-name>/tools-py/`.
+
 When a document states the data, take the shape of the state from it: the top-level keys, the fields and types of each record, the allowed values, the defaults, the format of ids, and whether a collection is a list or a dict keyed by id. A trace shows a record only as a tool returns it, which can be a part of the record. When a document states how a tool behaves, write the tool from it. `references/tools-py-writing-rules.md` § Use documents for what they state says which input decides when two disagree.
 
 Write a `tools.py` with `init_state` and one function per tool:
@@ -109,6 +111,7 @@ Write a `tools.py` with `init_state` and one function per tool:
 Present to the user, in one message:
 
 - The inventory of step 1, with your guesses marked.
+- The data files for `tools_data/`, if any, and how the docstring describes them.
 - The shape of the state, with one filled example, and what a scenario can set. For each part of the state and for each tool, say where it came from: a document (name it), a trace, a seed conversation or a guess.
 - The error style of each tool: returned as a value or raised, and the input that shows it. `references/tools-py-writing-rules.md` § Report each failure the way the traces show it says how to read it.
 - Your assumptions so far.
@@ -121,7 +124,7 @@ End your turn here and wait for the answer. Do not write tool bodies before the 
 
 Write the simplest implementation of every tool before you refine any of them. A simple tool answers most calls correctly, and a stub answers none. Follow `references/tools-py-writing-rules.md` and the approved plan. Do not add behavior that no input describes.
 
-Then go through `references/tools-py-contract.md` rule by rule. Check for the standard library only, no `async def` and a function for every tool. Check for a state of plain JSON, results and state within the limits, no network and no other program.
+Then go through `references/tools-py-contract.md` rule by rule. Check for the standard library only, a file of at most 100,000 bytes, no `async def` and a function for every tool. Check that the tools read `tools_data/` as § Data of the contract says. Check for a state of plain JSON, results and state within the limits, no network and no other program.
 
 ## Step 6: Replay
 
@@ -155,11 +158,11 @@ Then put the score line at the top of `summary.md` in `<model-name>/tools-py/`. 
 
 Only for a request to write `tools.py` alone. Inside the workflow, skip this step: Phase 2 uploads `tools.py` with the root Dataset.
 
-`tools.py` gets into a Dataset only by an upload: put it into the Dataset's directory with the other files and create the Dataset (`jobs/create-dataset.md`). The upload checks the form of the file and does not run it. If the upload reports an error, fix it and go back to step 6. When the replay matches again, upload again. Do not score again, and hold approval 2 again only for a new gap.
+`tools.py` and `tools_data/` get into a Dataset only by an upload: put them into the Dataset's directory with the other files and create the Dataset (`jobs/create-dataset.md`). The upload checks the form of the file and of the data files, and does not run `tools.py`. If the upload reports an error, fix it and go back to step 6. When the replay matches again, upload again. Do not score again, and hold approval 2 again only for a new gap.
 
 ## Output
 
-- `tools.py` in `<model-name>/tools-py/`, and in a Dataset when step 9 ran.
+- `tools.py` in `<model-name>/tools-py/`, with its `tools_data/` and the build script when it has data files, and in a Dataset when step 9 ran.
 - `summary.md` in `<model-name>/tools-py/`: the summary of assumptions. Show it to the user at the end.
 
 The summary starts with one line, `Held-out score: <matched>/<total> calls`, for example `Held-out score: 41/52 calls`. Without a held-out score, the line is `Held-out score: none (<reason>)`, for example `Held-out score: none (fewer than 10 trace conversations)`. Then the summary gives:

@@ -5,13 +5,24 @@
 ## File
 
 - A job has one `tools.py`. Every dialogue runs the same file.
+- A job with a `tools.py` can have a `tools_data/` directory of data files, in subdirectories too. Every worker has it next to `tools.py`. It holds at most 1,000 files and 64 MiB (67,108,864 bytes) in total. No file in it is a Python file (`.py`). A job without a `tools.py` has no `tools_data/`. Hidden files and `__pycache__` directories in it are left out.
 - A job with tools has a `tools.py`. A job without tools has none.
-- The file is Python that uses the standard library only. The worker runs Python without site-packages, so importing any other package fails when the worker imports the file. An optional import of another package is allowed, because the file still works without the package. An optional import is one in a `try` block whose `except` handles the missing package, for example `try: import orjson as json` followed by `except ImportError: import json`. An import under `if TYPE_CHECKING:` is allowed, because it never runs. A relative import is rejected.
+- The file is Python that uses the standard library only. The worker runs Python without site-packages, so importing any other package fails when the worker imports the file. An optional import of another package is allowed, because the file still works without the package. An optional import is one in a `try` block whose `except` handles the missing package, for example `try: import orjson as json` followed by `except ImportError: import json`. An import under `if TYPE_CHECKING:` is allowed, because it never runs. A relative import is rejected. The files in `tools_data/` are data, not modules.
+- The file is at most 100,000 bytes in UTF-8, because the scenario writer (the teacher that writes the specs) reads the whole file. Otherwise rollout simulation stops at its dry run, before it calls the teacher.
 - The file is parsed when the dataset loads. It is not imported or run at that point.
 - The worker imports the file once when it starts. Before a job calls the teacher or rolls out a dialogue, it starts one worker. If that import fails, the job stops. If a later import fails, the dialogue is dropped.
 - The module-level code leaves no thread running, and no child process, running or exited, when the import ends. Otherwise the worker does not start, as when the import fails.
 - The module-level code leaves no file open when the import ends. A socket or a pipe counts as an open file. Read what you need at import, or open the file in the tool. Otherwise the worker does not start, as when the import fails.
 - The module-level code sets no signal handler and no interval timer.
+
+## Data
+
+- Put data that every dialogue shares in `tools_data/`, for example a product catalog, a SQLite database or a corpus to search. Read it with a path built from `__file__`, such as `Path(__file__).with_name("tools_data") / "shop.db"`. That path works at import and in a call. A relative path such as `tools_data/shop.db` works only at import, because each call runs in a directory of its own.
+- Read the data at import into module globals, or open a file in a call. Close the file before the import or the call ends. For SQLite, open the file in a call with `sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)`, or read its bytes at import and `deserialize` them into a new connection in each call. A SQLite database in WAL mode opens from the read-only `tools_data/` only with `immutable=1`, so it is rejected when the dataset loads. Run `PRAGMA journal_mode=DELETE` on it before you add it.
+- A tool cannot change the data. Writing, adding or removing a file under `tools_data/` raises an `OSError`, such as a `PermissionError`, so the call is a tool error.
+- The scenario writer reads `tools.py` and the names and sizes of the data files, not their contents. Describe the data in a docstring or a comment of `tools.py`: tables, columns, id ranges, allowed values, and a few real rows in a short literal. If a script writes the data, let it write the description too.
+- The description counts toward the 100,000 bytes of `tools.py` (see File).
+- Data that differs between dialogues goes in the spec's `initial_state`, not in `tools_data/`.
 
 ## Functions
 
@@ -28,6 +39,7 @@
 - `_state` is not in the tool's schema, so the model never sees it. A schema argument named `_state` is rejected.
 - A tool changes the state in place. The state that the tool leaves is kept only if the tool returns.
 - The state is plain JSON: a `dict` with `str` keys at the top, holding `dict` with `str` keys, `list`, `str`, `int`, finite `float`, `bool` and `None`. Subclasses of these types are rejected, for example `defaultdict`, `OrderedDict` or `IntEnum`. Tuples, sets, int keys, `nan` and infinity are rejected.
+- The state nests dicts and lists at most 100 levels deep, the state's own dict included. A deeper state is rejected like one that is not plain JSON. Rollouts carry the state, and pydantic cannot write JSON much deeper than 200 levels.
 - Each `dict` or `list` is in the state in one place only. Store ids or copies, not a second reference.
 - The state, encoded as JSON, is at most `max_state_chars` characters. If a tool leaves a longer state, the call is a tool error and its state changes are thrown away. If `init_state` returns a longer state, the dialogue is dropped.
 - Anything that must outlive a call goes in the state. Each call runs in a new working directory of its own, which is also where `tempfile` writes. The next call does not see the files in it. The import runs in another directory, so a call does not find a file that the import wrote by its relative path. Keep data that the import builds in module globals. Module globals and files are not part of the state: a later call does not see a changed global, and a rollback does not undo a file. A function that declares `global`, or that changes a module-level collection during a call, is rejected when the dataset loads. Code that fills a collection at import is accepted, for example a registry of tools. Every worker runs the import, so every worker starts with the same globals. A call or `init_state` that changes the module globals when it runs drops the dialogue. A value that becomes an equal value of another type, such as `1` becoming `True`, is a change.

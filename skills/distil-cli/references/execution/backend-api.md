@@ -122,10 +122,12 @@ def post(path, body):
     return response.json()
 
 
-def stage(staging_route, files, fields):
+def stage(staging_route, files, fields, tools_data=None):
     """PUT each local file to its presigned URL and return the create body.
     Only the files given are staged and named: a Dataset file left out is an
-    empty split."""
+    empty split. `tools_data` is a local tools_data/ directory. Its files go
+    to the one presigned POST of the same staging response, and the create
+    body does not name them."""
     urls = get(staging_route)
     body = {}
     for field, filepath in files.items():
@@ -133,6 +135,20 @@ def stage(staging_route, files, fields):
         put = requests.put(url, data=Path(filepath).read_bytes())
         put.raise_for_status()
         body[field] = url
+    if tools_data is not None:
+        upload = urls["directory_uploads"]["tools_data"]
+        root = Path(tools_data)
+        for path in sorted(root.rglob("*")):
+            relative = path.relative_to(root)
+            hidden = any(part.startswith(".") or part == "__pycache__" for part in relative.parts)
+            if path.is_file() and not hidden:
+                key = upload["key_prefix"] + relative.as_posix()
+                response = requests.post(
+                    upload["url"],
+                    data={**upload["fields"], "key": key},
+                    files={"file": path.read_bytes()},
+                )
+                raise_with_body(response)
     return body
 
 
@@ -238,6 +254,8 @@ URL per file, each file is PUT to its URL, and those URLs are posted back as the
 (`train_data_jsonl`) while the create body names it by field (`train_data`), and the maps in
 the preamble are the only place that mapping is spelled out.
 
+`GET /staging-datasets-s3-urls` also returns `directory_uploads["tools_data"]`: one presigned POST for the whole `tools_data/` directory, with `url`, `fields` and `key_prefix`. For each file, send a form POST to `url` with `fields`, `key` set to `key_prefix` plus the file's path relative to `tools_data/` (for example `db/shop.db`), and the file last. The create body has no field for the directory: the platform takes the files from the staging location of the same response.
+
 `download-metadata` returns presigned URLs for an entity's `config.yaml` and
 `job_description.json`. `GET /slms/<id>/download-metadata` returns a third
 field, `model_client_url`. A PreparedTraces has no config or job description.
@@ -302,7 +320,7 @@ once. The trace file's shape must match `trace_processing.observation_format` in
 From files on disk (`../data-preparation/overview.md`), staged file by file. `config` and
 `job_description` are required; stage any of `train_data`, `test_data` and `traces`, and leave
 out the ones the user does not have. For simulated conversations, also stage `tools_py` and the
-scenario files `test_rollout_specs` and `train_rollout_specs`. A downloaded Dataset also has
+scenario files `test_rollout_specs` and `train_rollout_specs`, and pass the `tools_data/` directory as `tools_data` when it exists. Check its files first, as the CLI does (`../tools-py-contract.md` § File and § Data): at most 1,000 files and 64 MiB, no `.py` file, and no SQLite file in WAL mode (bytes 18 and 19 of the file are 2 in WAL mode and 1 in rollback mode). A file that breaks a rule fails the create, or the first job that loads the Dataset. A downloaded Dataset also has
 `turn_by_turn_train` and `turn_by_turn_test`: stage them again unchanged. When you edited a split, leave its
 turn-by-turn file out, so that the platform rebuilds it; for rows from rollout simulation, edit
 the turn-by-turn file instead (`../data-preparation/overview.md` § The Dataset directory):
@@ -321,6 +339,7 @@ body = stage(
         # "train_rollout_specs": "train_rollout_specs.jsonl",
     },
     DATASET_FIELDS,
+    # tools_data="tools_data",
 )
 dataset_id = post("/datasets", body)["id"]
 ```
@@ -624,7 +643,7 @@ produces.
 | Entity | `/metrics` | `/download` | `/download-metadata` | Other |
 |---|---|---|---|---|
 | PreparedTraces | none | `traces_url` | none | none |
-| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`; and when it holds the file, `tools_py_url`, `test_rollout_specs_url`, `train_rollout_specs_url`, `turn_by_turn_train_url`, `turn_by_turn_test_url`; free | free | `/sample`: up to 128 train rows |
+| Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`; and when it holds the file, `tools_py_url`, `test_rollout_specs_url`, `train_rollout_specs_url`, `turn_by_turn_train_url`, `turn_by_turn_test_url`; `directory_urls`, a dict of relative path (`tools_data/shop.db`) to URL, empty without `tools_data/`; free | free | `/sample`: up to 128 train rows |
 | TeacherEvaluation | `teacher_performance`, `predictions_download_url` | none | free | none |
 | StudentEvaluation | `student_performance`, `predictions_download_url` | none | free | none |
 | SLM | `base_model_performance`, `tuned_model_performance`, `predictions_download_url` | `model_url`, `config_url` | free; also `model_client_url` | none |
@@ -649,6 +668,10 @@ optional_files = [
 for field, name in optional_files:
     if download.get(field):
         Path(name).write_bytes(requests.get(download[field]).content)
+for relative_path, url in download["directory_urls"].items():
+    path = Path(relative_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(requests.get(url).content)
 ```
 
 An empty split is an empty file. The rows of a split are the parent's rows followed by the ones

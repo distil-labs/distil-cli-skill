@@ -46,6 +46,8 @@ List the built-in tools of the framework that the model calls in production. An 
 
 Propose the shape of `initial_state`, and say which data stays as constants (`references/tools-py-porting.md` § State and constants). Data that a tool changes goes into the state. Data that no call changes stays as module constants, unless it belongs to the caller or to one conversation in production. Propose that data for `initial_state`, so that rollout specs can vary it. Plan the conversions to plain JSON: `str` keys, lists for tuples and sets, plain dicts.
 
+Shared data that is more than a short literal goes in `tools_data/` next to `tools.py` (`references/tools-py-writing-rules.md` § Put shared data in tools_data/). Move a large literal of the original into a data file there, and move a data file that the original loads, such as a JSON catalog or a SQLite database, there too. `tools.py` is at most 100,000 bytes, and the scenario writer reads all of it. The port reads each file through a path built from `__file__`, for example `Path(__file__).with_name("tools_data") / "catalog.json"`, in place of the original's path. Describe the data in the docstring of `tools.py`, because the scenario writer sees only the names and sizes of the data files. Put a SQLite file in rollback mode with `PRAGMA journal_mode=DELETE`, and open it as § Use SQLite read-only says. A script that writes the data files and the description keeps them in step. Keep it in `<model-name>/tools-py/`.
+
 ## Step 3: Decide the errors
 
 For each tool, decide whether a failure is returned as a value or raised, the same way the production API does it (`references/tools-py-porting.md` § Errors). For a database or network dependency, decide how the shim answers the cases that the original code does not show, for example an unknown id.
@@ -57,7 +59,7 @@ Show the user one summary of steps 1 to 3:
 - The tools in scope and their source files.
 - The renames, and any duplicate tool name for the user to resolve.
 - The built-in tools of the framework that the port adds, and your questions about their behavior.
-- The shape of the state, and the constants. Name the data that no tool changes but that differs per caller in production, and ask whether it stays fixed or moves into `initial_state`.
+- The shape of the state, the constants, and the data files that go in `tools_data/`. Name the data that no tool changes but that differs per caller in production, and ask whether it stays fixed or moves into `initial_state`.
 - The error behavior of each tool.
 - The shim answers for the cases that the original code does not show.
 
@@ -73,7 +75,8 @@ Write the file in the layout of `references/tools-py-porting.md` § Layout of a 
 
 Go through `references/tools-py-contract.md` one section at a time. This review helps you, but it is not a gate: steps 7 and 8 are the checks.
 
-- [ ] File: standard library imports only (other imports only as optional imports), no relative import, and no thread, child process, open file, signal handler or interval timer left by the module-level code.
+- [ ] File: at most 100,000 bytes, standard library imports only (other imports only as optional imports), no relative import, and no thread, child process, open file, signal handler or interval timer left by the module-level code.
+- [ ] Data: shared data in `tools_data/`, read through a path built from `__file__` and described in the docstring, no file written under it, and a SQLite file in rollback mode.
 - [ ] Functions: a top-level function for every tool in the job description, no `async def`, and no two top-level `def` statements with the same name.
 - [ ] State: `init_state(initial_state)` with one parameter, `_state` as the first parameter of every tool, no `global` statement, and no module-level collection that a call changes.
 - [ ] Arguments and results: every schema property accepted by name (or through `**kwargs`), and every parameter without a default in the schema's `required` list.
@@ -231,7 +234,7 @@ Write the list of differences and the list of body changes outside the shims, wi
 
 Only for a request to port `tools.py` alone. Inside the workflow, skip this step: Phase 2 uploads `tools.py` with the root Dataset.
 
-Put `tools.py` in the Dataset directory, next to `config.yaml` and `job_description.json`, and upload it (`jobs/create-dataset.md`). If the upload reports an error, fix it and go back to step 7.
+Put `tools.py`, and its `tools_data/` when it has one, in the Dataset directory, next to `config.yaml` and `job_description.json`, and upload them (`jobs/create-dataset.md`). If the upload reports an error, fix it and go back to step 7.
 
 The upload needs `config.yaml` and `job_description.json`. If either is missing, for example after a request to port the tools only, return to the workflow of `SKILL.md` (§ The workflow) before you upload. Phases 0 to 2 draft the configuration and the job description, and the user agrees them.
 

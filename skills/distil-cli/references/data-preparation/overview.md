@@ -12,6 +12,7 @@ input-dir/
 ├── test.jsonl                  # held-out test rows (optional)
 ├── traces.jsonl                # production traces (optional; ../data-preparation/traces.md)
 ├── tools.py                    # the code that answers tool calls in simulated conversations (optional; ../tools-py-contract.md)
+├── tools_data/                 # read-only data files that tools.py reads, subdirectories allowed (optional; ../tools-py-contract.md § Data)
 ├── test_rollout_specs.jsonl    # test scenarios (optional; ../rollout-specs.md)
 ├── train_rollout_specs.jsonl   # train scenarios (optional; ../rollout-specs.md)
 ├── turn_by_turn_train.jsonl    # one row per assistant turn of train.jsonl, written by the platform
@@ -21,7 +22,7 @@ input-dir/
 These are the files a Dataset on the platform holds and what `dataset download` writes, so a
 downloaded directory is accepted unchanged by `dataset create --data`. The config and the job
 description are required. `tools.py` and the two rollout spec files are needed only by the jobs
-that play conversations. The two `turn_by_turn_*.jsonl` files are what training and turn-by-turn
+that play conversations. `tools_data/` exists only next to a `tools.py`. It holds at most 1,000 files and 64 MiB, no `.py` file, and no SQLite file in WAL mode. Hidden files and `__pycache__` directories in it are left out. The two `turn_by_turn_*.jsonl` files are what training and turn-by-turn
 evaluation read: the platform derives them from the rows a job adds, and from uploaded rows when
 they are missing. After editing `train.jsonl` or `test.jsonl` by hand, change the matching
 `turn_by_turn_*.jsonl` before uploading. For rows from an upload, relabelling or synthetic data

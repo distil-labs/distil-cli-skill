@@ -36,6 +36,7 @@ The job does not read traces. Relabelling turns traces into rows (`relabel-trace
 | `base.llm_num_parallel_requests` | `config.yaml` | How many conversations are played at one time |
 | the split's rows | the parent Dataset | Examples for the scenario writer |
 | `tools.py` | the parent Dataset | What every tool call returns. The scenario writer reads it, so that the `initial_state` it writes fits `init_state` |
+| `tools_data/` | the parent Dataset | The data files that `tools.py` reads. The scenario writer sees only their names and sizes, so the docstring of `tools.py` describes them (`../references/tools-py-writing-rules.md` § Put shared data in tools_data/) |
 
 `task_description` and `tools` are not among them: they define the task and stay fixed. The full
 list of `rollouts` settings: `../references/configuration.md` § rollouts.
@@ -124,7 +125,7 @@ To stop it before it finishes: `../references/execution/cli.md` § Cancel a job.
 
 Wait with `bash poll.sh dataset <new-id>` (`../references/execution/cli.md` § Wait for a job).
 On `JOB_FAILURE`, search the log for the first error (`../references/platform.md` § Job status).
-A `tools.py` that fails to load stops the job before any conversation is played. On success,
+A `tools.py` that fails to load, or that is over 100,000 bytes, stops the job before any conversation is played. On success,
 download the new Dataset, the parent and the job log into `output/`:
 
 ```bash
