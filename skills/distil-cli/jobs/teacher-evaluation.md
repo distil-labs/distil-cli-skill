@@ -29,8 +29,9 @@ There is no smoke run: each run is a complete evaluation on the full test split.
 
 **Not for the student.** `base.teacher_model_name` takes only a teacher-catalog entry
 (`../references/model-catalog.md` § Teacher models). A student name such as `Qwen3.5-4B` is
-refused. The base student's score comes from training on the one-shot track (`train-model.md`
-§ Pull the results) and from a student evaluation on the rollout track (`student-evaluation.md`).
+refused. The base student's score comes from a student evaluation without an SLM
+(`student-evaluation.md`), and on the one-shot track also from training (`train-model.md`
+§ Pull the results).
 
 ## Rollout evaluation
 

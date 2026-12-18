@@ -5,7 +5,7 @@ user and a model. A Dataset holds them in two files, one JSON object per line:
 
 | File | What reads it |
 |---|---|
-| `test_rollout_specs.jsonl` | rollout teacher evaluations and student evaluations: every model plays each test scenario, and the judge decides whether the conversation reached its goal |
+| `test_rollout_specs.jsonl` | rollout teacher evaluations and rollout student evaluations: every model plays each test scenario, and the judge decides whether the conversation reached its goal |
 | `train_rollout_specs.jsonl` | rollout RL: the student plays each train scenario several times |
 
 Scenarios get into a Dataset in two ways. Rollout simulation writes them, plays them with the

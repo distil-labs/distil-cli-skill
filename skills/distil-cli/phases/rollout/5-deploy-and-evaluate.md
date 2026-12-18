@@ -46,7 +46,7 @@ is no model to download for it yet, so the user's GPU is not an option in Step 3
 **When the test split has no rows** (Phase 3 recorded it), send the opening of a few test
 scenarios by hand instead, and check the source of each answer.
 
-A student evaluation plays the scenarios against a trained model, not against a deployment. When
+A rollout student evaluation plays the scenarios against a trained model, not against a deployment. When
 the user has their own test harness for whole conversations, point it at the endpoint and add
 its result to the table.
 

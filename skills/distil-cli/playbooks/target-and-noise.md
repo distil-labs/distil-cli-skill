@@ -48,4 +48,4 @@ group, the target with each model's score, and the baseline. Add one lineage row
 evaluation. Download the agreed teacher's predictions once and keep them: every error analysis
 compares a student's failures with them. The base student's score is not measured here: on the
 one-shot track the first training reports it, and on the rollout track the calling phase measures
-it with a student evaluation.
+it with a rollout student evaluation.

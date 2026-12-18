@@ -25,11 +25,10 @@ Use the noise that fits the comparison (`references/evaluation-metrics.md` § Ve
   do not measure. When the budget allows, train the first model twice with different
   `random_seed` values in iteration 1. Otherwise, retrain once with another seed the first time a
   decision is close.
-- **Two evaluations of one model** differ by the evaluation noise. On rollout evaluations only
-  (`jobs/student-evaluation.md`), a trained model can be evaluated a second time without
-  training: do that before you retrain anything, because it is cheaper. Scores on test rows come
-  from the training run itself, so there the only second measurement is a retraining with
-  another seed.
+- **Two evaluations of one model** differ by the evaluation noise. A student evaluation
+  (`jobs/student-evaluation.md`) evaluates a trained model a second time without training, on
+  the test rows or on the test scenarios: do that before you retrain anything, because it is
+  cheaper. Use the type the compared scores came from.
 - **A small or unstable group** needs a wider margin.
 
 ## Decide

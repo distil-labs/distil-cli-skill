@@ -63,7 +63,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 ## rollouts
 
 Read by the jobs that play conversations: rollout simulation (`../jobs/rollout-simulation.md`),
-rollout teacher evaluation, student evaluation and rollout RL. The settings about writing and
+rollout teacher evaluation, rollout student evaluation and rollout RL. The settings about writing and
 validating scenarios apply to rollout simulation only. A run adds about
 `synthgen.<split>_generation_target` conversations: it works in whole batches, so it can add up
 to one batch more. `base.llm_num_parallel_requests` is how many conversations rollout simulation

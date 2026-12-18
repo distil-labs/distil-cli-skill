@@ -89,10 +89,11 @@ rule above. What each job does with an empty split:
 | synthetic data generation | traces | Runs without context (`../platform.md` § The expand operations) |
 | teacher evaluation | test | Fails: there is nothing to score the teacher against |
 | teacher evaluation | train | Runs: teacher evaluation is always zero-shot |
+| turn-by-turn student evaluation | test | Fails: there is nothing to score the student against |
 | model training | train | Fails: there is nothing to train on |
 | model training | test | Runs and produces a model, but no evaluation results at all |
 | rollout simulation | the split it fills | Runs: the scenario writer works from the task description alone |
-| rollout teacher evaluation, student evaluation | test rows | Runs: it reads `test_rollout_specs.jsonl`, not the rows. It is refused without test scenarios |
+| rollout teacher evaluation, rollout student evaluation | test rows | Runs: it reads `test_rollout_specs.jsonl`, not the rows. It is refused without test scenarios |
 | rollout RL | train rows | Runs: it reads `train_rollout_specs.jsonl`. It is refused without train scenarios |
 
 Tell the user before they build on an empty split:

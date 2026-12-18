@@ -62,5 +62,5 @@ step. Read the log for the first error (`../references/platform.md` § Job statu
 ## Step 4: Read the output
 
 The SLM has no metrics of its own, and `distil slm download` has no model for it yet. Score it
-with a student evaluation (`student-evaluation.md`, `--slm <slm-id>`) and compare the result with
-the SLM it continued.
+with a rollout student evaluation (`student-evaluation.md`, `--evaluation-type rollouts
+--slm <slm-id>`) and compare the result with the SLM it continued.

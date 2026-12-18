@@ -73,7 +73,7 @@ with the best one by `rollout-goal-reached`; when two are within the noise, the 
 
 ## Step 4: Play the test scenarios
 
-Run a student evaluation of the new SLM on the Dataset it was trained on
+Run a rollout student evaluation of the new SLM on the Dataset it was trained on
 (`jobs/student-evaluation.md`). Price it first. Its score is `rollout-goal-reached`, the primary
 metric. Count the scenarios with no line in the predictions, which are the conversations left
 out because a simulator failed. Compare the count with the ones Phase 3 recorded: it varies a
@@ -120,7 +120,9 @@ the noise.
    function when "goal reached" needs no project rules. Otherwise write your own from the agreed
    judge instructions, so that RL rewards what the test set measures, and ask in it for one
    number from 0 to 1.
-2. Run a student evaluation of the RL SLM (Step 4). It has no turn-by-turn scores of its own.
+2. Run a rollout student evaluation of the RL SLM (Step 4). Training reports no turn-by-turn
+   scores for it; when the comparison needs the second signal, run a turn-by-turn student
+   evaluation of it as well (`jobs/student-evaluation.md`).
 3. Compare it with the SLM it continued (`playbooks/compare-and-decide.md`). RL can lower the
    score as well as raise it, and its runs differ more from one another than fine-tuning runs
    do. Keep the RL SLM as the best model only when it is better by more than the noise; evaluate

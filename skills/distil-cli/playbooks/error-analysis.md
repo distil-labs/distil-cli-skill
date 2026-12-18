@@ -83,7 +83,7 @@ as a scope gap.
 ## Rollout evaluations
 
 When the model was scored on test scenarios, the predictions are whole conversations
-(`jobs/student-evaluation.md` Step 4), and the steps change as follows.
+(`jobs/student-evaluation.md` § Step 4: Read the output of a rollout evaluation), and the steps change as follows.
 
 - **Inputs.** The student evaluation's predictions, the agreed teacher's rollout evaluation
   predictions, and the best model's. Each line holds the scenario it was played from, in

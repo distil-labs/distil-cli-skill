@@ -125,8 +125,8 @@ Dataset, run `playbooks/target-and-noise.md` with rollout evaluations
 - one evaluation with the production model, if there is one. That is the **baseline**, a floor
   the student must clear before it is served.
 
-Then run one student evaluation without an SLM (`jobs/student-evaluation.md`), once for each
-student in the plan. That is the **base student's score**: what the student does before any
+Then run one rollout student evaluation without an SLM (`jobs/student-evaluation.md`), once
+for each student in the plan. That is the **base student's score**: what the student does before any
 training. Training does not report it on this track, so it is measured here.
 
 For each evaluation, count the scenarios that have no line in the predictions: those
@@ -173,8 +173,8 @@ new test set makes every earlier score incomparable, so it is the user's decisio
 
 When the user agrees, build the new version on a Dataset that carries the current train rows and
 train scenarios: expand the best Dataset, or download it, change `test_rollout_specs.jsonl` and
-upload it. Then re-run Step 5. Score the best model on the new set with a student evaluation
-(`jobs/student-evaluation.md`), which needs no retraining, and start a new ledger section.
+upload it. Then re-run Step 5. Score the best model on the new set with a rollout student
+evaluation (`jobs/student-evaluation.md`), which needs no retraining, and start a new ledger section.
 
 **A changed judging rule.** When the user reads a conversation and disagrees with the judge's
 verdict, the judge instructions leave something open. Write the rule into the job description

@@ -43,7 +43,8 @@ stay meaningful for tool-free rows; the judge metrics carry the text signal.
 ## Rollout evaluations
 
 A rollout evaluation scores a model on test scenarios instead of test rows
-(`../jobs/teacher-evaluation.md` § Rollout evaluation, `../jobs/student-evaluation.md`). It has
+(`../jobs/teacher-evaluation.md` § Rollout evaluation, `../jobs/student-evaluation.md` with
+`--evaluation-type rollouts`). It has
 one metric:
 
 - `rollout-goal-reached`, 0-1: the mean of the judge's scores, which is the share of

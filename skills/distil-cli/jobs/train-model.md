@@ -126,11 +126,13 @@ there. Always pass the path into the run's `output/`
 (`../references/execution/cli.md` § Output layout).
 
 - `metrics.json` holds the base student's and the tuned student's scores, each a map from metric
-  name to a score from 0 to 1. A metric the run did not compute is `null`, not absent. It is the
-  only turn-by-turn score of the base student: no other job scores it on the test rows.
+  name to a score from 0 to 1. A metric the run did not compute is `null`, not absent. A
+  turn-by-turn student evaluation without `--slm` (`student-evaluation.md`) also scores the base
+  student on the test rows, before any training.
 - `predictions.jsonl` holds the **tuned** model's predictions only, one test row per line with
   `prompt`, `completion` (the reference), `prediction` and that row's score under each metric
-  name. The base student's per-row predictions are not available.
+  name. The base student's per-row predictions come only from a turn-by-turn student
+  evaluation without `--slm`.
 - The model tarball (`distil slm download`) is needed only for local serving; the inference client
   alone comes with `distil slm download-metadata` (`../references/execution/cli.md` § Fetch model
   artifacts).
@@ -151,9 +153,10 @@ Check the log for `tuning.max_completion_length (X) is below the longest trainin
 
 ## Scores on whole conversations, and RL
 
-Training scores the base and the tuned student turn by turn. When the Dataset has test
-scenarios, score the SLM on whole conversations with a student evaluation
-(`student-evaluation.md`). To train an SLM's adapter further with RL on the Dataset's train
+Training scores the base and the tuned student turn by turn. A turn-by-turn student evaluation
+(`student-evaluation.md`) scores the SLM on the test rows again without training, for example on
+a new test set. When the Dataset has test scenarios, score the SLM on whole conversations with a
+rollout student evaluation. To train an SLM's adapter further with RL on the Dataset's train
 scenarios, see `rollout-rl.md`.
 
 ## Dealing with OOM

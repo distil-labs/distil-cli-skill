@@ -30,9 +30,10 @@ PreparedTraces ─► Dataset ─► Dataset ─► Dataset … ─┬─► Tea
     Dataset; the parent is unchanged.
 - A **TeacherEvaluation** and an **SLM** are created from any Dataset; the SLM is trained on
   its `train.jsonl` and scored on its `test.jsonl`.
-- A **StudentEvaluation** is created from a Dataset with test scenarios and, optionally, an
-  SLM: it plays the scenarios with the SLM's adapter, or with the base student in the Dataset's
-  config when no SLM is given, and scores whether each conversation reached its goal.
+- A **StudentEvaluation** is created from a Dataset and, optionally, an SLM: it scores the
+  SLM's adapter, or the base student in the Dataset's config when no SLM is given. A turn-by-turn
+  one scores it on the Dataset's `test.jsonl`, as training does; a rollout one plays the test
+  scenarios with it and scores whether each conversation reached its goal.
 
 A Dataset has at most one parent (`parent_prepared_traces_id` or `parent_dataset_id`), so a
 project is a chain of Datasets, each one expand away from the previous. Every later command
@@ -185,6 +186,7 @@ after signup: whatever is left of it then comes off the balance.
 |---|---|---|---|
 | Teacher evaluation | `teacher_eval_tokens` | The tokens in the test set | The teacher |
 | Rollout teacher evaluation | `rollout_eval_tokens` | One conversation per test scenario, at the average tokens of a row | The teacher |
+| Student evaluation | `teacher_eval_tokens` | The judge's tokens: the tokens in the test set | The judge model (`evaluation.llm_as_a_judge_model_name`) |
 | Rollout student evaluation | `teacher_eval_tokens` | The judge's tokens: one conversation per test scenario, at the average tokens of a row | The judge model (`evaluation.llm_as_a_judge_model_name`) |
 | Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
 | Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
@@ -299,7 +301,7 @@ in front of the user.
 | PreparedTraces | none | `traces.jsonl` | none: it holds neither |
 | Dataset | train, test and traces size in bytes | every file it holds, free | free |
 | TeacherEvaluation | teacher score, its predictions | none | free |
-| StudentEvaluation | the student's rollout score, its predictions | none | free |
+| StudentEvaluation | the student's turn-by-turn or rollout score, its predictions | none | free |
 | SLM | base and tuned scores, the tuned model's predictions | model tarball | free; also the inference client |
 | Deployment | none | none | none |
 

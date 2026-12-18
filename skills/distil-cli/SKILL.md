@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.5.2"
+  version: "17.6.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -81,7 +81,7 @@ Words for simulated conversations, used the same way in every file:
 | scenario | everything needed to play one conversation: who the user is and what they want, the system prompt, the starting state of the data behind the tools. Its file format is the **rollout spec** (`references/rollout-specs.md`) |
 | conversation | one scenario played out: the messages of the simulated user and the assistant, with the tool calls and their results. The platform's own names for it are "dialogue" and "rollout" |
 | simulated user | the user's side of a conversation, written by a model, the **user simulator** |
-| rollout evaluation | scoring a model by playing every test scenario with it: a teacher evaluation with `--evaluation-type rollouts`, or a student evaluation |
+| rollout evaluation | scoring a model by playing every test scenario with it: a teacher or a student evaluation with `--evaluation-type rollouts` |
 | turn-by-turn rows | one row for each assistant turn of a conversation: what fine-tuning trains on and what a turn-by-turn evaluation scores |
 
 ## What the work costs
@@ -259,8 +259,8 @@ then fill them with rows or scenarios built for each gap, with settings written 
 never the training settings, through `playbooks/make-rows.md`. Then
 `playbooks/target-and-noise.md` measures the reference points on the agreed test set: two
 evaluations of the agreed teacher give the evaluation noise, and evaluations of one to three
-other strong models set the target (their mean). On the rollout track, one student evaluation
-also gives the base student's score. When the user brought nothing to start from (Entry C on the
+other strong models set the target (their mean). On the rollout track, one rollout student
+evaluation also gives the base student's score. When the user brought nothing to start from (Entry C on the
 one-shot track, no scenarios on the rollout track), the whole test set is generated and the user
 checks a sample of it: the phase file has a section for this case.
 
@@ -274,8 +274,8 @@ Read `4-model-iteration.md` of the track. One iteration:
 1. scope the rows to add, from the last error analysis (iteration 1: the initial train set);
 2. make them with `playbooks/make-rows.md` on the best Dataset so far: smoke, blind review, fix
    until it passes, then the full run;
-3. train. On the rollout track, then play the test scenarios with the new model
-   (`jobs/student-evaluation.md`);
+3. train. On the rollout track, then play the test scenarios with the new model in a
+   rollout student evaluation (`jobs/student-evaluation.md`);
 4. compare with the best model (`playbooks/compare-and-decide.md`), on the group the change
    aimed at and on the groups that show what production will see: keep the new Dataset unless
    the model got noticeably worse where it matters, and roll back only then;
@@ -382,7 +382,7 @@ user's decision.
 | `jobs/generate-synthetic-data.md` | one synthetic generation run into the test or train split |
 | `jobs/rollout-simulation.md` | one run that simulates conversations into the test or train split |
 | `jobs/teacher-evaluation.md` | scoring a model as teacher on the test rows or the test scenarios |
-| `jobs/student-evaluation.md` | scoring the base student or a trained model on the test scenarios |
+| `jobs/student-evaluation.md` | scoring the base student or a trained model on the test rows or the test scenarios |
 | `jobs/train-model.md` | fine-tuning a student and reading its scores |
 | `jobs/rollout-rl.md` | training a fine-tuned model further with RL on the train scenarios |
 | `jobs/inference-endpoint.md` | collecting or serving endpoints, keys, traces |
