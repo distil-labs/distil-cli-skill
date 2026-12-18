@@ -31,7 +31,8 @@ whatever its rows have in common, not only the rule you meant, so design it so t
 learn a shortcut: next to the rows for the target shape, include look-alikes that share its
 surface features (wording, framing, topic) but get the other answer, so only the deciding fact
 separates them. Step 4 then checks both sides: the targeted group, and the rows near it that
-should keep their answer.
+should keep their answer. To score the targeted group, tag it before training
+(`references/group-scoring.md` § 3).
 
 **After a labelling rule changed** (the run log records the change and the new test-set
 version), the train rows made under the old rule still teach it. Before adding rows for anything

@@ -14,8 +14,9 @@ the words of a different label”), not label pairs, so read the errors, not onl
 - the teacher's predictions on the same test set (from the Phase 3 teacher evaluations; download
   them once into `teacher-evaluation/<name>/output/` and reuse them);
 - the best model's predictions, from the run log's best ledger row;
-- the row groups of the test set (named sets of rows, for example the user's rows, each generated
-  batch) and the flagged-rows file, from the run log header.
+- the groups file of the test set (named sets of rows, for example the user's rows, each
+  generated batch; `references/group-scoring.md`) and the flagged-rows file, from the run log
+  header.
 
 Rows are matched across files on the last user message. With `base.variable_system_prompt` on,
 see `references/variable-system-prompts.md`.
@@ -27,7 +28,8 @@ directory.
 ## Step 1: Scores by group
 
 Score the predictions with the project's metric (Phase 2): overall, for each row group, and
-without the flagged rows. Use the per-row scores the platform's predictions file carries for its
+without the flagged rows, with the project's `score_by_group.py` (`references/group-scoring.md`
+§ 4). Use the per-row scores the platform's predictions file carries for its
 metrics (`binary`, `rouge`, `llm-as-a-judge`, `llm-as-a-judge-reference-free`), or the user's scorer
 for a metric the platform does not compute. A metric computed over the whole set (an F1 over
 spans or classes) has to be computed per group, not averaged over rows.

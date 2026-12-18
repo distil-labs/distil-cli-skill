@@ -65,7 +65,8 @@ writes its own). The full run's sample review must pass before the test set goes
 reviews keep failing after the settings are settled, the teacher is the limit: propose a stronger
 test-row teacher to the user.
 
-Record the row groups: the user's rows, the relabelled rows, and one group per filled gap.
+Record the row groups in a groups file (`references/group-scoring.md`): the user's rows, the
+relabelled rows, and one group per filled gap.
 Scores are reported per group, because the user's rows usually track production best, and a group
 that scores near 1.0 for every model measures nothing. List the rows the review flagged as
 undecidable or debatable in a flagged-rows file.

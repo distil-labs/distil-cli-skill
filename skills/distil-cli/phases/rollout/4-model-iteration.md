@@ -34,7 +34,8 @@ gives a wrong order number first and corrects it later"). Choose **one** change,
 kind of scenario for the missing situation, or a corrected instruction that taught something
 wrong. A top-up teaches whatever its conversations have in common, not only the behaviour you
 meant, so include look-alikes: scenarios that start the same way but need the other action, so
-only the deciding fact separates them. Step 5 then checks both sides.
+only the deciding fact separates them. Step 5 then checks both sides. To score the targeted
+group, tag it before training (`references/group-scoring.md` § 3).
 
 **When the teacher fails the situation itself.** Simulated conversations are the teacher's own
 answers. If the teacher's rollout evaluation shows it failing the kind of scenario you want to

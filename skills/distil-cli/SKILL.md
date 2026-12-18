@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.6.0"
+  version: "17.6.1"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -407,6 +407,7 @@ user's decision.
 | `references/visual-tasks.md` | image inputs (`base.visual_task`) and every change they make to the workflow |
 | `references/mutators.md` | diversity controls for generation (`synthgen.mutators`) and patterns that work |
 | `references/evaluation-metrics.md` | metrics per task, rollout evaluations, the default metric, noise, verdicts |
+| `references/group-scoring.md` | scores per group of test rows: the groups file, tagging a slice, the scorer, small-group noise |
 | `references/deployment.md` | model artifacts, the inference client, local serving |
 | `references/inference-endpoints.md` | endpoints: collecting and serving, lifetime, keys, records |
 | `references/migrating-old-entities.md` | moving old seed or training datasets into a Dataset |

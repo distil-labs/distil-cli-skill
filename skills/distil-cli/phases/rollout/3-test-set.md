@@ -96,12 +96,10 @@ Scenarios a user writes for a gap are added by an upload: download the test-set 
 scenarios to `test_rollout_specs.jsonl`, run `init_state` on each, and upload
 (`jobs/create-dataset.md`).
 
-Record the scenario groups: the user's scenarios, and one group per filled gap. Keep a file in
-the project directory that gives the group of every scenario, keyed by the scenario's
-`rollout_specific_user_instructions`: every evaluation returns each conversation with its
-scenario, so scores per group are computed with this file. Scores are reported per group, because
-the user's scenarios usually track production best, and a group every model passes measures
-nothing. List the scenarios the review flagged as debatable in the flagged-rows file.
+Record the scenario groups in a groups file (`references/group-scoring.md`): the user's
+scenarios, and one group per filled gap. Scores are reported per group, because the user's
+scenarios usually track production best, and a group every model passes measures nothing. List
+the scenarios the review flagged as debatable in the flagged-rows file.
 
 ## Step 5: Agreement, target and noise
 
