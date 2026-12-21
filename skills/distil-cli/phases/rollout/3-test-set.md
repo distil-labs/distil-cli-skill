@@ -23,8 +23,8 @@ finds. With no scenarios from the user, follow § No scenarios from the user.
 ## Step 1: Take stock, and make the test rows from traces
 
 The test-set Dataset starts as the root Dataset. With Entry B it already holds the user's
-labelled rows in `test.jsonl`: they are turn-by-turn test rows, the second signal, like the
-relabelled traces below. Two more things can be in it:
+labelled rows in `test.jsonl`, which you can use if you run an optional turn-by-turn evaluation.
+Two more things can be in it:
 
 1. **The user's scenarios.** The root Dataset holds them as `test_rollout_specs.jsonl`, written
    from the agreed task description (`references/rollout-specs.md` § Writing a scenario): the
@@ -33,16 +33,15 @@ relabelled traces below. Two more things can be in it:
    they hold nothing the user did not give. Show the user a few of them next to their originals.
 2. **Traces.** When the user has traces, relabel the agreed number into the test split
    (`playbooks/make-rows.md` with source `traces`, on the root Dataset as parent). Relabelled
-   traces become turn-by-turn test rows. They are real conversations, so they are the second
-   signal the plan names, and they show how real users write. They do not become test
-   scenarios.
+   traces become turn-by-turn test rows. These real conversations show how users write and are
+   available for an optional turn-by-turn evaluation.
 
 Every later step of this phase runs on the Dataset this step ends with: the root Dataset, or the
 relabelling run's Dataset.
 
 **No test rows.** With no rows from the user and no traces, the test split has scenarios and no
-rows. The project then has no second signal: trainings report no scores, and the deployment
-check of Phase 5 has no rows to run. Record it in the run log header.
+rows. Use rollout evaluation for the scenarios. Record the available test data in the run log
+header.
 
 ## Step 2: Check the coverage against the scope
 

@@ -63,13 +63,6 @@ Fine-tune on the new Dataset (`jobs/train-model.md`) with the best model's train
 (defaults in iteration 1). Price it first: the price grows with the train set. Training reads the
 turn-by-turn rows, one for each assistant turn of each conversation.
 
-Read the second signal the training reports for the base and the tuned student: the metric named
-in the run log header, on the turn-by-turn test rows. A tuned score at or below the base score
-means the training run is broken, and there is no point in playing the test scenarios with it.
-Do not write these into the header's base score: on this track that is the base student's
-`rollout-goal-reached` from Phase 3. When the test split has no rows (Phase 3 recorded it), the
-training reports no scores: go straight to Step 4.
-
 **A range of students** (Phase 2): in iteration 1, train each student. From iteration 2, continue
 with the best one by `rollout-goal-reached`; when two are within the noise, the smaller one.
 
@@ -88,10 +81,15 @@ cheaper than a training run and often settles the question. The training noise i
 (`playbooks/compare-and-decide.md` § Noise): when the budget allows, train the first model twice
 with different `random_seed` values.
 
+**Optional turn-by-turn check.** When there are test rows and a specific behavior to inspect,
+such as a tool argument given a fixed history, price and run a separate turn-by-turn student
+evaluation (`jobs/student-evaluation.md`). If you need a baseline for that check, reuse a
+matching base evaluation when available. Choose the best model using the rollout scores.
+
 ## Step 5: Compare and decide
 
 Fill the model's ledger row with `rollout-goal-reached`, overall and per scenario group, and the
-turn-by-turn score. Then decide whether to keep the new Dataset with
+turn-by-turn score if evaluated. Then decide whether to keep the new Dataset with
 `playbooks/compare-and-decide.md`, reading:
 
 - the scenario group the change aimed at, and the look-alike scenarios that should keep their
@@ -122,9 +120,8 @@ the noise.
    function when "goal reached" needs no project rules. Otherwise write your own from the agreed
    judge instructions, so that RL rewards what the test set measures, and ask in it for one
    number from 0 to 1.
-2. Run a rollout student evaluation of the RL SLM (Step 4). Training reports no turn-by-turn
-   scores for it; when the comparison needs the second signal, run a turn-by-turn student
-   evaluation of it as well (`jobs/student-evaluation.md`).
+2. Run a rollout student evaluation of the RL SLM (Step 4). Use the same optional
+   turn-by-turn check only if you need to inspect a specific behavior.
 3. Compare it with the SLM it continued (`playbooks/compare-and-decide.md`). RL can lower the
    score as well as raise it, and its runs differ more from one another than fine-tuning runs
    do. Keep the RL SLM as the best model only when it is better by more than the noise; evaluate

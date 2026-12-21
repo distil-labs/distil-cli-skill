@@ -430,7 +430,7 @@ What each entity produces, and when: `../platform.md` § What each entity produc
 | Dataset | `dataset metrics` (byte sizes) | `dataset download` | `dataset download-metadata` | none |
 | TeacherEvaluation | `teacher-evaluation metrics` | none | `teacher-evaluation download-metadata` | `teacher-evaluation download-predictions` |
 | StudentEvaluation | `student-evaluation metrics` | none | `student-evaluation download-metadata` | `student-evaluation download-predictions` |
-| SLM | `slm metrics` | `slm download` | `slm download-metadata` | `slm download-predictions` |
+| SLM | none | `slm download` | `slm download-metadata` | none |
 | Deployment | none | none | none | none |
 
 Every command that writes a directory takes `--destination <dir>` (`-d`) and otherwise names one
@@ -460,11 +460,10 @@ added; to see only the new rows, download the parent too and diff.
 distil teacher-evaluation metrics --output json <teacher-evaluation-id> | jq .teacher_performance
 # {"rouge": 1, "binary": 0.82, "llm-as-a-judge": 1, "llm-as-a-judge-reference-free": 1}
 
-distil slm metrics --output json <slm-id> \
-  | jq '{base: .base_model_performance, tuned: .tuned_model_performance}'
+distil student-evaluation metrics --output json <student-evaluation-id> | jq .student_performance
 
 distil teacher-evaluation download-predictions <teacher-evaluation-id>
-distil slm download-predictions <slm-id>
+distil student-evaluation download-predictions <student-evaluation-id>
 ```
 
 Both `download-predictions` commands write `<id>-<kind>-predictions.jsonl` into the current
@@ -484,8 +483,7 @@ Two things about a predictions file:
   assistant messages. A row with three assistant turns gives three lines; match lines across
   files on `prompt` without its system message (`../group-scoring.md` § 4). Read one line and
   work from what is there.
-- `slm download-predictions` holds the tuned model's predictions only. The base model's scores
-  are in `slm metrics`; its per-example predictions are not available.
+- Download predictions from the base and tuned student evaluations separately.
 
 ## Fetch model artifacts
 

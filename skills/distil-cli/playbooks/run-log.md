@@ -115,10 +115,10 @@ Target … · Noise: evaluation ±…, training ±… · Base … · closed = (s
 - **vs best**: the score minus the best kept score. **Kept**: `yes` when the new Dataset is
   kept (better, or within the noise), `rolled back` when it is noticeably worse.
 - On the rollout track, **Score** and **By group** are `rollout-goal-reached` from the model's
-  rollout student evaluation, by scenario group. Add the turn-by-turn score that training reported in
-  **Change**, and give an RL model its own row, with the SLM it continued.
-- Write the row when the training is submitted, with its price; fill the scores when it ends.
-  A row without scores is a run in flight.
+  rollout student evaluation, by scenario group. Add the turn-by-turn score in **Change** when
+  you ran that evaluation. Give an RL model its own row, with the SLM it continued.
+- Write the row when training is submitted, with its price. Fill in the scores when the student
+  evaluation finishes and record the evaluation ID and cost in the lineage.
 
 ### 5. Log
 

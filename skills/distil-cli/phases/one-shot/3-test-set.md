@@ -88,10 +88,9 @@ test set later describes. Then, on the agreed test-set Dataset, run
 Present the target, the evaluation noise (and any unstable group) and the baseline to the
 user.
 
-The base student's score is not measured in this phase: the first training reports it next to
-the tuned score (`jobs/train-model.md` § Pull the results). When the user asks for it before
-training, run a turn-by-turn student evaluation without an SLM (`jobs/student-evaluation.md`).
-A teacher evaluation refuses a student.
+Phase 4 measures the base student for comparison with the tuned student. To measure it here,
+run a turn-by-turn student evaluation without an SLM using the planned training settings
+(`jobs/student-evaluation.md`).
 
 ## No real rows
 
@@ -135,8 +134,8 @@ set makes every earlier score incomparable, so it is the user's decision.
 
 When the user agrees, build the new version on a Dataset that carries the current train rows
 (upload the best Dataset's files with the new test rows, or expand it), and re-run Step 5. Measure
-the best model on the new set through an endpoint, without retraining
-(`jobs/evaluate-deployment.md`), and start a new ledger section.
+the base student and the best SLM on the new set with separate turn-by-turn student
+evaluations (`jobs/student-evaluation.md`), and start a new ledger section.
 
 **A changed labelling rule.** When the user adds or changes a rule, write it into the job
 description first (`task_description`, and the judge rubric when it is affected), as a new version

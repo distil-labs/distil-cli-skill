@@ -23,7 +23,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 
 Fine-tuning uses `tuning`. To continue an SFT or rollout RL model, start a separate
 rollout RL job (`../jobs/rollout-rl.md`) with `--continue-from` and configure it under
-`rollout_rl`. Remove any old `rlvr_*` keys from `tuning`.
+`rollout_rl`. Fine-tuning ignores old `rlvr_*` keys in `tuning`.
 
 | Parameter | Default | Notes |
 |---|---|---|
@@ -35,12 +35,12 @@ rollout RL job (`../jobs/rollout-rl.md`) with `--continue-from` and configure it
 | `lora_r` | `64` | Rank of the LoRA adapter; students are always trained with LoRA. One of the ranks vLLM serves LoRA adapters at: 8, 16, 32, 64, 128, 256, 320 or 512 |
 | `lora_alpha_multiplier` | `1` | LoRA alpha = `lora_r * lora_alpha_multiplier` |
 | `per_device_train_batch_size` | `1` | Batch size per device for fine-tuning |
-| `per_device_eval_batch_size` | `1` | Batch size per device of the trainer's evaluation on the validation set. Used only with `enable_trainer_internal_eval: true`, never by the post-training evaluation |
+| `per_device_eval_batch_size` | `1` | Batch size per device of the trainer's evaluation on the validation set. Used with `enable_trainer_internal_eval: true` |
 | `num_train_epochs` | `4` | Number of fine-tuning epochs |
 | `gradient_accumulation_steps` | `1` | Steps whose gradients accumulate before one optimizer update. Multiplies the effective batch size without using more memory |
-| `enable_trainer_internal_eval` | `false` | Fine-tuning evaluates on the validation set, which is the test split, before training and at the end of every epoch. Final metrics come from the post-training evaluation either way; `false` trains faster and with less memory |
+| `enable_trainer_internal_eval` | `false` | Run the fine-tuning trainer's validation on the test split before training and at the end of each epoch. Use a separate student evaluation for base and tuned scores |
 | `logging_steps` | `0.01` | How often fine-tuning logs metrics, as a fraction of all optimizer steps (`0.1` logs every 10%). Above 0, at most 1 |
-| `save_steps` | `0.25` | How often fine-tuning saves a checkpoint, as a fraction of all optimizer steps (`0.1` saves every 10%). Above 0, at most 1 |
+| `save_steps` | `0.25` | How often fine-tuning saves checkpoints, as a fraction of all optimizer steps (`0.1` saves every 10%). Above 0, at most 1 |
 | `memory_optimized_training` | `0` | `0`, `1` or `2`; raise it only when training runs out of GPU memory. `1`: gradient checkpointing, which recomputes activations in the backward pass instead of storing them, and is slower. `2`: `1` plus activation offloading to CPU RAM, much slower. `true` reads as `2` and `false` as `0` |
 | `use_qlora` | `false` | Loads the base model in 4-bit NF4 (QLoRA) for fine-tuning and attaches the LoRA adapter in higher precision. The base model uses about a third of the GPU memory, and training is slightly slower. Requires bitsandbytes (Linux only) |
 | `max_completion_length` | `2048` | Tokens the student may generate: caps generation in student evaluation and rollout RL. Teachers use `synthgen.teacher_max_tokens` instead. Raise it when training warns it is below the longest training completion |

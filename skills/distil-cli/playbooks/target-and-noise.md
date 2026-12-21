@@ -46,6 +46,5 @@ catalog, there is no baseline, and the user judges the student on the absolute s
 Write into the run log header: the two teacher scores, the evaluation noise and any unstable
 group, the target with each model's score, and the baseline. Add one lineage row for each
 evaluation. Download the agreed teacher's predictions once and keep them: every error analysis
-compares a student's failures with them. The base student's score is not measured here: on the
-one-shot track the first training reports it, and on the rollout track the calling phase measures
-it with a rollout student evaluation.
+compares a student's failures with them. The calling phase measures the base student in its
+own student evaluation: turn-by-turn for the one-shot track, or rollouts for the rollout track.

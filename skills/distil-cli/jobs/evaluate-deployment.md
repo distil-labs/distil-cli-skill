@@ -150,12 +150,12 @@ the run log lists. Write them to `scores/`.
 with thinking on, where the reasoning counts against the same limit.
 
 **Parity with the platform.** Compare the endpoint's score on the test set with the platform's
-score for the same SLM on the same metric (`distil slm metrics`, or your scorer on the platform's
-predictions file). They must agree within the noise recorded in the run log. Also count the rows
+score for the same SLM on the same metric (`distil student-evaluation metrics`, or your scorer
+on the turn-by-turn evaluation's predictions file). They must agree within the noise recorded in the run log. Also count the rows
 where the endpoint's answer differs from the platform's prediction: at temperature 0 they should
 match on nearly every row. A larger gap means the prompt or the settings differ from the
 platform's: compare the system prompt sent with the system message in the `prompt` field of the
-SLM's predictions file, and the settings with the model's `model_client.py`. When production
+student evaluation's predictions file, and the settings with the model's `model_client.py`. When production
 settings differ on purpose, the gap is the effect of those settings; to separate the two, run the
 test split once more with the trained system prompt and the client's settings.
 

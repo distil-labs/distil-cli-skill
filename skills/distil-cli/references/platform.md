@@ -28,11 +28,11 @@ PreparedTraces ─► Dataset ─► Dataset ─► Dataset … ─┬─► Tea
     `relabel_traces_test`, `generate_synthetic_data_train`, `generate_synthetic_data_test`,
     `rollout_simulation_train`, `rollout_simulation_test`. A job runs and writes a complete new
     Dataset; the parent is unchanged.
-- A **TeacherEvaluation** and an **SLM** are created from any Dataset; the SLM is trained on
-  its `train.jsonl` and scored on its `test.jsonl`.
+- A **TeacherEvaluation** scores a teacher on a Dataset's test set. An **SLM** is trained
+  separately on train rows for fine-tuning, or on train rollout specs for rollout RL.
 - A **StudentEvaluation** is created from a Dataset and, optionally, an SLM: it scores the
   SLM's adapter, or the base student in the Dataset's config when no SLM is given. A turn-by-turn
-  one scores it on the Dataset's `test.jsonl`, as training does; a rollout one plays the test
+  one scores it on the Dataset's test rows; a rollout one plays the test
   scenarios with it and scores whether each conversation reached its goal.
 
 A Dataset has at most one parent (`parent_prepared_traces_id` or `parent_dataset_id`), so a
@@ -94,8 +94,8 @@ against the parent Dataset, whose download is free.
 | `JOB_FAILURE` | failed | yes |
 | `JOB_STOPPED` | stopped deliberately, such as cancelled (`execution/cli.md` § Cancel a job) | yes |
 
-There is no `JOB_FAILED`. For training, `JOB_RUNNING` covers the training and the evaluation
-after it, and the metrics appear only at `JOB_SUCCESS`.
+Training and student evaluation each have their own job status. Read evaluation scores after
+the evaluation reaches `JOB_SUCCESS`.
 
 Deployments report `deployment_status` and `endpoint_status` instead of `status`.
 
@@ -178,7 +178,7 @@ Dataset after it inherits the change.
 | Dataset | train, test and traces size in bytes | every file it holds, free | free |
 | TeacherEvaluation | teacher score, its predictions | none | free |
 | StudentEvaluation | the student's turn-by-turn or rollout score, its predictions | none | free |
-| SLM | base and tuned scores, the tuned model's predictions | model tarball | free; also the inference client |
+| SLM | none | model tarball | free; also the inference client |
 | Deployment | none | none | none |
 
 Metrics and files answer once that entity's own job reaches `JOB_SUCCESS`. Before that a
@@ -188,11 +188,9 @@ description are settled at submission: a TeacherEvaluation, StudentEvaluation or
 create, so an override can be read back from a running job. A Dataset made by an expand
 answers only once its job succeeds.
 
-Two conditions apply on top of that table:
-
 - **No entity scores the production model on its own.** The baseline the student must beat is
   a TeacherEvaluation on the Dataset with the production model as `base.teacher_model_name`.
-- **An SLM reports both scores but only the tuned model's predictions.** The base-vs-tuned gap
-  is available as numbers. A base-model failure case is not.
+- **Base and tuned predictions.** Run each student in its own
+  separate student evaluation jobs (`../jobs/student-evaluation.md`).
 
 What the scores mean, and how to judge them: `evaluation-metrics.md`.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Input** | the best model (Phase 4); the test scenarios and the turn-by-turn test rows; the production inference settings |
+| **Input** | the best model (Phase 4); the test scenarios and any turn-by-turn test rows; the production inference settings |
 | **Output** | the comparison of the best model with the other setups; a check of the deployed model with production settings; a serving endpoint or a local deployment, if the user decides to serve |
 | **Gate** | the user decides whether to serve |
 | **Uses** | `jobs/evaluate-deployment.md`, `jobs/inference-endpoint.md`, `jobs/local-deployment.md` |
@@ -30,18 +30,13 @@ the best model and run the turn-by-turn test rows through it with those settings
 `turn_by_turn_test.jsonl`: each row is a conversation up to one assistant turn, so one request
 per row asks the model for that turn.
 
-Check two things:
+Check the endpoint records to confirm that the deployed model answered each call.
 
-- the endpoint's answers agree with the predictions the training reported for the same rows
-  (`jobs/evaluate-deployment.md` Step 5, parity with the platform); a gap means a difference in
-  the prompt or settings;
-- every call was answered by the model, not by the endpoint's fallback (the endpoint records say
-  which).
-
-**When the best model came from RL.** It has no predictions and no scores from training, so
-there is nothing to compare the endpoint's answers with: check the source of every answer, and
-read a sample of the answers against the fine-tuned model's predictions for the same rows. There
-is no model to download for it yet, so the user's GPU is not an option in Step 3.
+**Optional parity check.** To compare the deployed model's answers with its offline predictions
+on the same rows, reuse the SLM's turn-by-turn student evaluation. If you need this comparison
+and have no matching predictions, price and run a separate evaluation
+(`jobs/student-evaluation.md`). This works for an SLM trained with rollout RL as well. Use an
+endpoint to serve rollout RL models while model downloads are unavailable.
 
 **When the test split has no rows** (Phase 3 recorded it), send the opening of a few test
 scenarios by hand instead, and check the source of each answer.

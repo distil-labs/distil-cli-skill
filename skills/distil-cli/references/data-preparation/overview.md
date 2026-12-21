@@ -98,9 +98,8 @@ rule above. What each job does with an empty split:
 
 Tell the user before they build on an empty split:
 
-- **No test set means no scores**: no teacher evaluation, no base-vs-tuned comparison, no
-  verdict. `slm metrics` returns null scores, which is not a failed job. The workflow builds
-  the test set first for that reason.
+- **No test rows.** Fine-tuning can still produce a model. Build test rows before running a
+  turn-by-turn teacher or student evaluation, or use test rollout specs for rollout evaluation.
 - **No train set means synthetic data generation must run before training**: it fills the
   split from the task description, the tool definitions and the traces, with no rows
   to imitate.

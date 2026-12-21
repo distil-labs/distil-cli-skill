@@ -63,8 +63,8 @@ one metric:
   answers.
 
 The metrics by task above do not apply to it. When a project scores models on test scenarios,
-`rollout-goal-reached` is the primary metric, and the turn-by-turn metrics that training reports
-are a second signal. Everything in § Verdicts applies with one difference in the noise: every
+`rollout-goal-reached` is the primary metric. A separate turn-by-turn student evaluation
+can provide a second signal. Everything in § Verdicts applies with one difference in the noise: every
 evaluation plays each scenario again with a new simulated user, so two evaluations of the same
 model differ more than two turn-by-turn evaluations do. Two scores compare only when they were
 measured with the same judge, the same user simulator (`rollouts.user_model_name`) and the same
@@ -136,9 +136,8 @@ closed = (score - base) / (target - base)     # each term is the primary metric
 It is reported for every trained model in the ledger of the run log. When `target - base` is
 small the ratio is unstable: say so.
 
-**One base score per project.** Every training run scores the base student again, so the base
-moves with the noise. Use one base score for the project: the first run's, or the mean of the
-runs so far.
+**Base score.** Reuse the base student evaluation when the test set, student, evaluation
+settings and rubric match. For repeated evaluations under those conditions, use the mean.
 
 **The production model is a floor.** The model the user runs in production is scored on the
 test set by a teacher evaluation with it as `base.teacher_model_name`: `teacher_performance` of

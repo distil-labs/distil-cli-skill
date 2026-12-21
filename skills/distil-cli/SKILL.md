@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.7.4"
+  version: "17.7.5"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -320,8 +320,9 @@ Read `4-model-iteration.md` of the track. One iteration:
 1. scope the rows to add, from the last error analysis (iteration 1: the initial train set);
 2. make them with `playbooks/make-rows.md` on the best Dataset so far: smoke, blind review, fix
    until it passes, then the full run;
-3. train. On the rollout track, then play the test scenarios with the new model in a
-   rollout student evaluation (`jobs/student-evaluation.md`);
+3. train, then score the new model with a separate student evaluation
+   (`jobs/student-evaluation.md`). Use test rows on the one-shot track and test scenarios
+   on the rollout track;
 4. compare with the best model (`playbooks/compare-and-decide.md`), on the group the change
    aimed at and on the groups that show what production will see: keep the new Dataset unless
    the model got noticeably worse where it matters, and roll back only then;
@@ -333,8 +334,8 @@ The user is not involved in the loop. After each iteration, stop when:
 - **the target is reached**: the best score is above the target, or below it by no more than the
   noise;
 - **it plateaus**: two iterations in a row within the noise of the best score;
-- **the budget is spent**: the next iteration (rows plus training) would go over the budget, or
-  the iteration cap is reached;
+- **the budget is spent**: the next iteration's data, training and evaluation costs would
+  exceed the budget, or the iteration cap is reached;
 - **the user says stop;**
 - **the next step needs the user**: the largest remaining finding is a scope gap or another
   change to the test set (`playbooks/error-analysis.md` § Output: findings), a stronger teacher
@@ -430,7 +431,7 @@ user's decision.
 | `jobs/rollout-simulation.md` | one run that simulates conversations into the test or train split |
 | `jobs/teacher-evaluation.md` | scoring a model as teacher on the test rows or the test scenarios |
 | `jobs/student-evaluation.md` | scoring the base student or a trained model on the test rows or the test scenarios |
-| `jobs/train-model.md` | fine-tuning a student and reading its scores |
+| `jobs/train-model.md` | fine-tuning a student and retrieving the trained model |
 | `jobs/rollout-rl.md` | training a fine-tuned model further with RL on the train scenarios |
 | `jobs/inference-endpoint.md` | collecting or serving endpoints, keys, traces |
 | `jobs/evaluate-deployment.md` | deploying a trained model and running a split through it |

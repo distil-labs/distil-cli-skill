@@ -241,7 +241,7 @@ submission. See § Overrides.
 | rollout-simulation | Dataset → Dataset | `POST /datasets/from-datasets` with `operation: rollout_simulation_{train,test}` | same | yes |
 | teacher-evaluation | TeacherEvaluation | `POST /teacher-evaluations` with `from_dataset_id`, and `evaluation_type: rollout` to roll out the test rollout specs instead of the default `turn_by_turn` | `GET /teacher-evaluations[/<id>]`, `GET /teacher-evaluations/<id>/{status,logs,metrics,download-metadata}` | yes |
 | student-evaluation | StudentEvaluation | `POST /student-evaluations` with `from_dataset_id`, and `slm_id` to evaluate a trained SLM instead of the base student, and `evaluation_type: rollout` to roll out the test rollout specs instead of the default `turn_by_turn` | `GET /student-evaluations[/<id>]`, `GET /student-evaluations/<id>/{status,logs,metrics,download-metadata}` | job description; config only without `slm_id` |
-| model-training | SLM | `POST /slms/from-datasets`, or `POST /slms` from a staged tarball | `GET /slms[/<id>]`, `GET /slms/<id>/{status,logs,metrics,download,download-metadata}` | yes |
+| model-training | SLM | `POST /slms/from-datasets`, or `POST /slms` from a staged tarball | `GET /slms[/<id>]`, `GET /slms/<id>/{status,logs,download,download-metadata}` | yes |
 | inference-endpoint | Deployment, InferenceEndpoint | `POST /deployments/from-slms`, then `POST /inference-endpoints` with the deployment as `primary`; or `POST /inference-endpoints` with no primary | `GET /deployments/<id>/{status,endpoint,logs}`, `DELETE /deployments/<id>`, `GET /inference-endpoints[/<name>]` | no config of its own |
 
 Seed datasets, training datasets and 410 responses: `../migrating-old-entities.md`.
@@ -652,7 +652,7 @@ produces.
 | Dataset | `train_data_size_bytes`, `test_data_size_bytes`, `traces_size_bytes` | `train_data_url`, `test_data_url`, `traces_url`, `config_url`, `job_description_url`; and when it holds the file, `tools_py_url`, `test_rollout_specs_url`, `train_rollout_specs_url`, `turn_by_turn_train_url`, `turn_by_turn_test_url`; `directory_urls`, a dict of relative path (`tools_data/shop.db`) to URL, empty without `tools_data/`; free | free | `/sample`: up to 128 train rows |
 | TeacherEvaluation | `teacher_performance`, `predictions_download_url` | none | free | none |
 | StudentEvaluation | `student_performance`, `predictions_download_url` | none | free | none |
-| SLM | `base_model_performance`, `tuned_model_performance`, `predictions_download_url` | `model_url`, `config_url` | free; also `model_client_url` | none |
+| SLM | none | `model_url`, `config_url` | free; also `model_client_url` | none |
 | Deployment | none | none | none | none |
 
 A field that is not ready yet reads `null`. `config_of()` turns that null into an error naming
@@ -695,11 +695,14 @@ detail is behind the presigned `predictions_download_url` alongside it.
 metrics = get(f"/teacher-evaluations/{teacher_evaluation_id}/metrics")
 print(metrics["teacher_performance"])
 
-slm_metrics = get(f"/slms/{slm_id}/metrics")
-print(slm_metrics["base_model_performance"], slm_metrics["tuned_model_performance"])
+base_metrics = get(f"/student-evaluations/{base_evaluation_id}/metrics")
+tuned_metrics = get(f"/student-evaluations/{tuned_evaluation_id}/metrics")
+print(base_metrics["student_performance"], tuned_metrics["student_performance"])
 
-predictions = requests.get(slm_metrics["predictions_download_url"]).text
+predictions = requests.get(tuned_metrics["predictions_download_url"]).text
 ```
+
+Use `GET /student-evaluations?slm_id=<slm-id>` to list the tuned evaluations for an SLM.
 
 The production model's score is the `teacher_performance` of the teacher evaluation that ran
 with it as the teacher.

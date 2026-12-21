@@ -1,9 +1,8 @@
 # Job: Train a Model
 
-Finetunes a student on a Dataset's train split, then evaluates both the base student and the
-tuned student on its test split. It writes an SLM with the base and tuned scores, the tuned
-model's per-row predictions, the model tarball and its inference client. The Dataset is
-unchanged.
+Fine-tunes a student on a Dataset's train split and produces an SLM with a model tarball and
+inference client. Score the base and tuned models through separate student evaluation jobs
+(`student-evaluation.md`).
 
 | | |
 |---|---|
@@ -35,8 +34,8 @@ model-training/
 │   ├── input/  output/  run.md
 └── <iteration>-<student>/    # the full run, e.g. it3-qwen3.5-4b
     ├── input/                # the config sent
-    ├── output/               # metrics.json, predictions.jsonl, job.log
-    └── run.md                # Dataset id, change tested, price, SLM id, scores
+    ├── output/               # training job.log
+    └── run.md                # Dataset id, change tested, price, SLM id
 ```
 
 ## Step 1: Prepare the input
@@ -50,9 +49,8 @@ default (`../references/platform.md` § Overrides).
 distil dataset download-metadata -d model-training/<iteration>-<student>/input <dataset-id>
 ```
 
-An empty train split stops the run. An empty test split produces a model with no scores: `slm
-metrics` returns nulls, which is not a failed job
-(`../references/data-preparation/overview.md` § Empty splits).
+An empty train split stops the run. The test split is required for a separate turn-by-turn
+evaluation (`../references/data-preparation/overview.md` § Empty splits).
 
 ## Step 2: Price it
 
@@ -82,10 +80,8 @@ changed to `tuning.num_train_epochs: 1`, one series per student:
 distil slm create-from-dataset --output json --config model-training/smoke-<student>-1/input/config.yaml <smoke-dataset-id> | jq -r .id
 ```
 
-Wait for it (Step 5). It passes when the job succeeded, the training loss decreased in the log,
-and base and tuned metrics came back. Do not download the model, and do not read the smoke's
-scores as a quality signal. If it ran out of memory, apply the next setting in § Dealing with
-OOM and smoke again.
+Wait for it (Step 5). It passes when the job succeeds and the log shows the training loss
+decreased. If it ran out of memory, apply the next setting in § Dealing with OOM and smoke again.
 
 ## Step 4: Submit the full run
 
@@ -106,8 +102,8 @@ To stop it before it finishes: `../references/execution/cli.md` § Cancel a job.
 
 Wait with `bash poll.sh slm <slm-id>` (`../references/execution/cli.md` § Wait for a job).
 Training takes hours, so this is many runs of the loop: record the last status in `run.md` after
-each one. `JOB_RUNNING` covers training and the evaluation after it, and the metrics appear only
-at `JOB_SUCCESS`. On `JOB_FAILURE`, search the log for the first error, not the last: an
+each one. At `JOB_SUCCESS` the model artifacts are ready. On `JOB_FAILURE`, search the log for the
+first error, not the last: an
 out-of-memory failure can end with an unrelated pickling error far after the `OutOfMemoryError`
 (`../references/platform.md` § Job status). A failed job is refunded.
 
@@ -115,51 +111,19 @@ out-of-memory failure can end with an unrelated pickling error far after the `Ou
 
 ```bash
 out=model-training/<iteration>-<student>/output
-distil slm metrics --output json <slm-id> \
-  | jq '{base: .base_model_performance, tuned: .tuned_model_performance}' > $out/metrics.json
-distil slm download-predictions --file-name $out/predictions.jsonl <slm-id>
-distil slm logs --output json <slm-id> | jq -r .logs > $out/job.log
+distil slm logs --output json <slm-id> | jq -r .logs > "$out/job.log"
 ```
 
-The downloads write to the current directory unless `--file-name` (or `-d`) names a path: the
-predictions default to `<id>-<kind>-predictions.jsonl` there, and a download overwrites what is
-there. Always pass the path into the run's `output/`
-(`../references/execution/cli.md` § Output layout).
-
-- `metrics.json` holds the base student's and the tuned student's scores, each a map from metric
-  name to a score from 0 to 1. A metric the run did not compute is `null`, not absent. A
-  turn-by-turn student evaluation without `--slm` (`student-evaluation.md`) also scores the base
-  student on the test rows, before any training.
-- `predictions.jsonl` holds the **tuned** model's predictions only, one line per assistant turn
-  of a test row (`base.should_expand_dataset`), with `prompt` (the row's messages up to that
-  turn), `completion` (the reference), `prediction` and that turn's score under each metric
-  name. The base student's per-row predictions come only from a turn-by-turn student
-  evaluation without `--slm`.
-- The model tarball (`distil slm download`) is needed only for local serving; the inference client
-  alone comes with `distil slm download-metadata` (`../references/execution/cli.md` § Fetch model
-  artifacts).
-
-## Step 6: Read the output
-
-Read the primary metric from the run log header for the base and the tuned student, or run the
-project's own scorer on the predictions file when the metric is the user's. Record both in
-`run.md` and fill the ledger row's scores. Every training run scores the base student again, so
-the base score moves with the noise; the run log keeps one base score for the project: the
-first training writes it into the header. When the project's primary metric is
-`rollout-goal-reached`, training does not report it: read the second signal the header names
-instead, and leave the header's base score as it is. With no test rows, there are no scores
-here at all.
-
 Check the log for `tuning.max_completion_length (X) is below the longest training completion
-(Y)`: answers longer than the limit are cut off in evaluation and score near zero.
+(Y)`. That limit can cut off answers in student evaluation. Use `distil slm download` for local
+serving and `distil slm download-metadata` for the inference client and training metadata
+(`../references/execution/cli.md` § Fetch model artifacts).
 
-## Scores on whole conversations, and RL
+## Evaluate the trained student
 
-Training scores the base and the tuned student turn by turn. A turn-by-turn student evaluation
-(`student-evaluation.md`) scores the SLM on the test rows again without training, for example on
-a new test set. When the Dataset has test scenarios, score the SLM on whole conversations with a
-rollout student evaluation. To train an SLM's adapter further with RL on the Dataset's train
-scenarios, see `rollout-rl.md`.
+Follow `student-evaluation.md` for scores and predictions. Use `turn-by-turn` for test rows
+or `rollouts` for whole test conversations. To train the adapter further on train scenarios,
+see `rollout-rl.md`.
 
 ## Dealing with OOM
 

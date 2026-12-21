@@ -5,7 +5,7 @@
 | **Input** | the best Dataset so far (the test-set Dataset in iteration 1); the best model; the findings of the last error analysis |
 | **Output** | one ledger row; the best Dataset and best model updated; new findings |
 | **Gate** | none: the user is not involved in the loop |
-| **Uses** | `playbooks/make-rows.md`, `jobs/train-model.md`, `playbooks/compare-and-decide.md`, `playbooks/error-analysis.md`, `playbooks/run-log.md` |
+| **Uses** | `playbooks/make-rows.md`, `jobs/train-model.md`, `jobs/student-evaluation.md`, `playbooks/compare-and-decide.md`, `playbooks/error-analysis.md`, `playbooks/run-log.md` |
 
 This file is one iteration. `SKILL.md` § Phase 4 runs it again and again and owns the stop
 conditions. One iteration adds rows (or, rarely, changes training), trains, and finds what to fix
@@ -67,8 +67,11 @@ train the first model twice with different `random_seed` values in iteration 1.
 
 ## Step 4: Compare and decide
 
-Score the model on the primary metric, overall and per row group (`playbooks/error-analysis.md`
-Step 1), and fill its ledger row. Then decide whether to keep the new Dataset with
+Run a turn-by-turn student evaluation of the new SLM (`jobs/student-evaluation.md`).
+Run one without an SLM for the matching base student when no comparable base score is recorded.
+Price each evaluation before submitting it. Use the tuned evaluation's predictions to score each
+row group (`playbooks/error-analysis.md` Step 1). Record the evaluation IDs and scores in the run log
+and fill the ledger row. Then decide whether to keep the new Dataset with
 `playbooks/compare-and-decide.md`, reading:
 
 - the group the change aimed at, and the rows like it that should keep their answer;

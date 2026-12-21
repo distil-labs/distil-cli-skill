@@ -1,14 +1,12 @@
 # Job: Student Evaluation
 
-Scores the student, the base student or a trained SLM, on a Dataset's test set without training
-anything. It writes a StudentEvaluation with the scores and the predictions; the Dataset and the
-SLM are unchanged. `--evaluation-type` on `create-from-dataset` picks what the student is scored
-on:
+Scores a base student or a trained SLM on a Dataset's test set. The StudentEvaluation holds its
+own scores and predictions. Set `--evaluation-type` on `create-from-dataset` to choose the test
+data.
 
-- **`turn-by-turn`, the default:** the test rows (`test.jsonl`), one assistant turn at a time,
-  with the project's metrics. It is the same evaluation that training runs after it trains
-  (`train-model.md` § Pull the results), so its scores compare directly with the scores training
-  reports and with a turn-by-turn teacher evaluation on the same Dataset.
+- **`turn-by-turn`, the default:** the test rows (`test.jsonl` or `turn_by_turn_test.jsonl`), one assistant turn at a time,
+  with the project's metrics. Compare with a turn-by-turn teacher evaluation on the same test
+  rows and with the same metric and judge.
 - **`rollouts`:** the test scenarios (`test_rollout_specs.jsonl`). The student plays the
   assistant in a simulated conversation for each scenario, with a simulated user and the
   Dataset's `tools.py`, and the judge decides whether the conversation reached its goal. It is
@@ -16,14 +14,13 @@ on:
   evaluation), and the two scores compare directly when they are run on the same Dataset with
   the same user simulator, length cap and judge (`../references/configuration.md` § rollouts).
 
-The rollout track scores every model with `rollouts`; its phases call it a rollout student
-evaluation. Always pass `--evaluation-type` explicitly, so the command does not depend on the
-default. If the CLI refuses `turn-by-turn` as a value of `--evaluation-type`, run
-`distil update`.
+On the rollout track, run `rollouts` by default. A separate `turn-by-turn` evaluation is
+optional when you need to check an individual assistant turn. Pass `--evaluation-type` explicitly.
+Run `distil update` if the CLI has no `turn-by-turn` option.
 
 | | |
 |---|---|
-| **Called by** | the test-set phase, for the base student; the model-iteration phase, after every training; `../playbooks/compare-and-decide.md`, for a second evaluation of a trained model |
+| **Called by** | the test-set or model-iteration phase for the base student, the model-iteration phase for a trained student, and `../playbooks/compare-and-decide.md` for repeat evaluations |
 | **Needs** | turn-by-turn: a Dataset with test rows, refused otherwise with `A turn-by-turn student evaluation needs a Dataset with test.jsonl or turn_by_turn_test.jsonl.` Rollouts: a Dataset with `test_rollout_specs.jsonl`, refused otherwise with `A rollout student evaluation needs a Dataset with test_rollout_specs.jsonl.` |
 | **Price** | the judge's tokens, charged as `teacher_eval_tokens` at the judge model's price (`../references/billing.md`): the tokens in the test set for turn-by-turn, one conversation per test scenario for rollouts. `--dry-run` shows them as `Teacher Evaluation Tokens`, with the judge model in brackets |
 
@@ -37,10 +34,29 @@ There is no smoke run: each run scores every test row or plays every test scenar
 - **Without `--slm`:** the base student named in the Dataset's config (`base.student_model_name`),
   before any training. `--config` and `--job-description` both work.
 
-A teacher evaluation does not take a student (`teacher-evaluation.md`).
-
 The student is sampled at `synthgen.teacher_temperature` (default 0.7) with at most
 `tuning.max_completion_length` tokens per turn, so two evaluations of one model differ.
+
+## Compare the base and tuned student
+
+Use the same Dataset, evaluation type and judge rubric for both jobs. The tuned evaluation
+loads its config from the SLM. If the Dataset's config differs from the training config, pass the
+training config to the base evaluation. Both jobs default to the Dataset's job description.
+Pass the training job description to both when it supplies a different rubric. Get the effective
+files with `distil slm download-metadata` if needed.
+
+Price both jobs using the flags you will submit (Step 1). For example, when using the config
+and job description saved with the SLM:
+
+```bash
+distil student-evaluation create-from-dataset --evaluation-type turn-by-turn \
+  --config training/config.yaml --job-description training/job_description.json <dataset-id>
+distil student-evaluation create-from-dataset --evaluation-type turn-by-turn \
+  --slm <slm-id> --job-description training/job_description.json <dataset-id>
+```
+
+Reuse a base score when the test rows or scenarios, student, evaluation settings and rubric
+match.
 
 ## Step 1: Price it
 
@@ -73,20 +89,18 @@ distil student-evaluation download-predictions --file-name <run-dir>/output/pred
 ```
 
 `status`, `logs`, `show`, `list` and `download-metadata` work as for a teacher evaluation, under
-`distil student-evaluation`. `show` and `list` print each evaluation's type.
+`distil student-evaluation`. `show` and `list` print each evaluation's type. Use
+`distil student-evaluation list --slm <slm-id>` to find evaluations of a specific tuned student.
 
 ## Step 4: Read the output of a turn-by-turn evaluation
 
-- **The score.** `student_performance` maps each metric name to a score from 0 to 1, as
-  training's `tuned_model_performance` does. A metric the run did not compute is `null`, not
-  absent. Read the project's primary metric from the run log header
+- **The score.** `student_performance` maps metric names to scores from 0 to 1. A metric the
+  run did not compute is `null`. Read the project's primary metric from the run log header
   (`../references/evaluation-metrics.md` § Primary metric per task), or run the project's own
   scorer on the predictions file when the metric is the user's.
 - **The predictions.** One line per assistant turn of a test row, with `prompt` (the row's
-  messages up to that turn), `completion` (the reference), `prediction` and that turn's score
-  under each metric name, in the format of training's
-  predictions. Without `--slm` they are the base student's per-row predictions, which training
-  does not give.
+  messages up to that turn), `completion` (the reference), `prediction` and that turn's
+  score under each metric name.
 
 ## Step 4: Read the output of a rollout evaluation
 
