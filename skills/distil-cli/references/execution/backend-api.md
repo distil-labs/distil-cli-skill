@@ -286,7 +286,7 @@ for the balance.
 
 A submission the balance does not cover fails 402 with
 `This job costs $12.40 and your balance doesn't cover it. Please top up to start it.` and
-creates nothing. What each job is charged for: `../platform.md` § Billing.
+creates nothing. What each job is charged for: `../billing.md`.
 
 ## Creating the job inputs
 
@@ -416,7 +416,8 @@ poll("datasets", smoke_id)
 
 The smoke's Dataset is a side branch; the full run is posted on the same parent. Errors: 400 for
 a config that fails validation, 404 for a missing parent, 409 for a parent whose job has not
-succeeded, 402 when the balance does not cover the job (§ Billing). A job that fails validation of the Dataset it produced
+succeeded, 402 when the balance does not cover the job (§ Billing), 429 when the account already
+runs a job (`../billing.md` § Several jobs at once). A job that fails validation of the Dataset it produced
 ends in `JOB_FAILURE` with the cause in the log.
 
 ### Rollout simulation
@@ -571,8 +572,10 @@ print(slm_ids)
 The deep copy matters: mutating one dict across iterations would send every student the last
 one's value. `per_device_train_batch_size`, `memory_optimized_training` and `use_qlora` vary
 the same way (read, edit, resend), which is how OOM is handled without touching the data.
-Submissions run concurrently: record the ids, then wait for each one in its own call (§ Wait
-for a job).
+On an account that runs several jobs at once, the submissions run side by side: record the ids,
+then wait for each one in its own call (§ Wait for a job). On an account that runs one job at a
+time, the second `post` fails 429: post each student when the one before has ended
+(`../billing.md` § Several jobs at once).
 
 ## Monitor
 
@@ -632,7 +635,7 @@ The route takes no request body, so call `requests.post` directly rather than `p
 answers `202 Accepted` and the job stops shortly after: call `poll()` until it raises with
 `JOB_STOPPED`, and record that in `run.md`. An unknown id answers 404; a job that has already
 finished, or a Dataset no job produced, answers 409. A job cancelled within 30 minutes of
-submitting it is refunded in full (`../platform.md` § Billing). Deployments can't be cancelled;
+submitting it is refunded in full (`../billing.md`). Deployments can't be cancelled;
 `DELETE /deployments/<id>` shuts one down.
 
 ## Output layout

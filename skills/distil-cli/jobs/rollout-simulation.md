@@ -15,7 +15,7 @@ split (`../references/platform.md` § The expand operations); the parent is unch
 |---|---|
 | **Called by** | the make-rows playbook with source `rollouts`, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
 | **Needs** | a Dataset whose config sets the split's target above 0 (`synthgen.test_generation_target` defaults to 0, so a run into the test split with an unchanged config adds nothing); `tools.py` when the job description has tools (`../references/tools-py-contract.md`), and no `tools.py` when it has none. The workflow of this skill runs it on `chat-completion` Datasets |
-| **Price** | the dry run prints it (`../references/platform.md` § Billing) |
+| **Price** | the dry run prints it (`../references/billing.md`) |
 
 The job does not read traces. Relabelling turns traces into rows (`relabel-traces.md`).
 

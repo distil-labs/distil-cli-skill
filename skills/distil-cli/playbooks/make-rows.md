@@ -217,7 +217,7 @@ review shows what the change did.
 **A stronger teacher.** When the rows stay wrong after the settings are settled and the cause is
 the teacher (it mislabels long documents, slips on arithmetic, loses track of mentions), change
 the teacher. Do not spend more smokes on settings. First price the remaining work with the new
-teacher (`references/platform.md` § Billing), and when a test set exists, score the new teacher
+teacher (`references/billing.md`), and when a test set exists, score the new teacher
 on it once to confirm it is stronger on this task.
 
 - **Switch without asking** when the user agreed or stated a budget, and what is already spent

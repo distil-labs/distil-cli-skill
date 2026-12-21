@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.7.1"
+  version: "17.7.2"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -86,20 +86,23 @@ Words for simulated conversations, used the same way in every file:
 
 ## What the work costs
 
-Jobs that run a model cost money: teacher and student evaluations, the three expand operations,
+Long-running jobs cost money: teacher and student evaluations, the three expand operations,
 training and deployments. They are paid from the user's prepaid balance on the platform, in US
 dollars. Everything else is free: uploads, Datasets from traces, downloads, inference endpoints
 and API keys. A billed job is priced from its data and config. `--dry-run` shows that price and
 the balance before anything starts, and submitting charges that price at once: it is fixed
 when you submit, not metered by what the job ends up using. Failed and cancelled 
-jobs are refunded (rules apply). Numbers and rules: `references/platform.md` § Billing.
+jobs are refunded (rules apply). An account that has never added funds runs one job at a time,
+so the work takes longer; the first top-up lifts that. Numbers and rules: `references/billing.md`.
 
-Explain this to the user before you quote a first price, in two or three sentences and with
+Explain this to the user before you quote a first price, in a few sentences and with
 their balance, so they never see a dollar figure without knowing what it is. For example:
 "Building the model runs paid jobs on distil labs (evaluations, data generation, training,
 deployment), paid from your prepaid balance, now $187.60. I'll show you each job's price before
-I start it, and a job that fails is refunded. When we plan the build, we'll agree a budget for
-all of it."
+I start it, and a job that fails is refunded. Until you add funds, your account runs one job at a
+time, so the build takes longer; connect a credit card and add funds, and from then on your jobs
+run concurrently. When we plan the build, we'll
+agree a budget for all of it."
 
 ## Rules
 
@@ -129,7 +132,7 @@ name.
   more correct data helps the student generalise. When an iteration makes the model noticeably
   worse, fork the next iteration from the earlier Dataset instead.
 - **Price every submission with `--dry-run` first** and add the price to the spending in the
-  run log before submitting (`references/platform.md` § Billing). The budget is the user's, and
+  run log before submitting (`references/billing.md`). The budget is the user's, and
   the dry run is the only way to see a price before it is charged.
 - **Every score is a sample.** The teacher and the judge run at non-zero temperature, and two
   trainings on the same data give different models. Never act on a difference smaller than the
@@ -139,7 +142,7 @@ name.
   teacher evaluation, student evaluation, dataset expansion or training can be cancelled until it
   finishes
   (`references/execution/cli.md` § Cancel a job); a cancel soon after submitting is refunded
-  (`references/platform.md` § Billing). Offer it when a submission turns out wrong or a job stays
+  (`references/billing.md`). Offer it when a submission turns out wrong or a job stays
   pending. Inside Phase 4, where the user is not involved, cancel your own submission as soon as
   you find it wrong (wrong parent, config or rows), and report it at the next stop.
 - **Log every id, score and decision** in the run log as it happens (`playbooks/run-log.md`).
@@ -432,7 +435,8 @@ user's decision.
 | `jobs/inference-endpoint.md` | collecting or serving endpoints, keys, traces |
 | `jobs/evaluate-deployment.md` | deploying a trained model and running a split through it |
 | `jobs/local-deployment.md` | serving a trained model with vLLM on the user's GPU |
-| `references/platform.md` | entities, expand operations, job status, smoke runs, overrides, billing, outputs |
+| `references/platform.md` | entities, expand operations, job status, smoke runs, overrides, outputs |
+| `references/billing.md` | prices, charges and refunds, pricing a submission, how many jobs run at once |
 | `references/task-types.md` | the task types and how to choose one |
 | `references/data-preparation/overview.md` | the Dataset directory contract (read first for uploads) |
 | `references/data-preparation/<task>.md` | per-task data format: `question-answering.md`, `chat-completion.md` |

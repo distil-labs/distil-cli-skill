@@ -1,7 +1,7 @@
 # distil CLI
 
 The commands that run each platform job. How the platform behaves (entities, expand operations, job
-status, smoke runs, overrides, billing, outputs): `../platform.md`. Installing the CLI and
+status, smoke runs, overrides, outputs): `../platform.md`; prices and limits: `../billing.md`. Installing the CLI and
 signing in: `README.md` § Set up the CLI.
 
 This is the default backend and `backend-api.md` is the alternative. Take that one when the
@@ -142,7 +142,7 @@ the estimate instead of an entity:
  "balance": {"usd": 187.6, "label": "$187.60"}, "sufficient_balance": true}
 ```
 
-What each job is charged for: `../platform.md` § Billing.
+What each job is charged for: `../billing.md`.
 
 ## Creating the job inputs
 
@@ -282,7 +282,7 @@ distil slm status --output json <slm-id> | jq -r .status
 ```
 
 Training takes its config from the Dataset. A sweep is one submission per config against the
-same Dataset; submissions run concurrently:
+same Dataset. On an account that runs several jobs at once, submit them together:
 
 ```bash
 distil dataset download-metadata -d sweep <dataset-id>
@@ -292,6 +292,9 @@ for config in sweep/student-*.yaml; do
   distil slm create-from-dataset --output json --config "$config" <dataset-id> | jq -r .id
 done
 ```
+
+On an account that runs one job at a time, submit each config when the one before has ended
+(§ Wait for a job). Which kind of account it is: `../billing.md` § Several jobs at once.
 
 A smoke trains one epoch on an uploaded Dataset of the longest rows (`../platform.md` § Smoke
 runs). Build it once per Dataset, then train on it with each student's config, set to
@@ -414,7 +417,7 @@ Always pass `--force`. Without it the command asks for confirmation, and with no
 answer it exits 1 with `Cannot confirm in a non-interactive terminal`. The job doesn't stop at
 once: run `poll.sh` until it exits 1 with `JOB_STOPPED`, and record that in `run.md`. Cancelling
 a job that has already finished, or a Dataset no job produced, exits 1 with the reason. A job
-cancelled within 30 minutes of submitting it is refunded in full (`../platform.md` § Billing).
+cancelled within 30 minutes of submitting it is refunded in full (`../billing.md`).
 Deployments can't be cancelled; `distil deployment delete` shuts one down.
 
 ## Output layout

@@ -11,7 +11,7 @@ usually continues the adapter of an SLM that was fine-tuned on the same Dataset
 |---|---|
 | **Called by** | the model-iteration phase, once, after fine-tuning |
 | **Needs** | a Dataset with `train_rollout_specs.jsonl`, and `tools.py` when the job description has tools |
-| **Price** | `rl_training_tokens` at the student's tier, and `teacher_eval_tokens` for the reward judge, both for one conversation per train scenario (`../references/platform.md` § Billing) |
+| **Price** | `rl_training_tokens` at the student's tier, and `teacher_eval_tokens` for the reward judge, both for one conversation per train scenario (`../references/billing.md`) |
 
 The job is refused before it is charged when the Dataset has no `train_rollout_specs.jsonl`, has
 tools without `tools.py`, is a vision task, or sets `tuning.use_qlora: true`; and when the

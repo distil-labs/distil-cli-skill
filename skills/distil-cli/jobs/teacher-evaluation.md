@@ -8,7 +8,7 @@ with the scores and the per-row predictions; the Dataset is unchanged.
 | | |
 |---|---|
 | **Called by** | the task-description phase (scoring a job description version, comparing teachers) and the test-set phase (the target, the noise, the production baseline) |
-| **Price** | the tokens in the test set, at the evaluated model's price; a higher-effort thinking variant costs 2 or 4 times as much (`../references/platform.md` § Billing; every teacher's price: https://www.distillabs.ai/docs/getting-started/billing#teachers) |
+| **Price** | the tokens in the test set, at the evaluated model's price; a higher-effort thinking variant costs 2 or 4 times as much (`../references/billing.md`; every teacher's price: https://www.distillabs.ai/docs/getting-started/billing#teachers) |
 
 ## Settings that control the output
 
@@ -123,7 +123,9 @@ distil teacher-evaluation create-from-dataset --output json \
   --job-description teacher-evaluation/<name>/input/job_description.json <dataset-id> | jq -r .id
 ```
 
-Check the exit code (an error prints `{"error": …}`). Several evaluations run concurrently.
+Check the exit code (an error prints `{"error": …}`). Several evaluations run side by side only
+when the account allows it; a refusal because another job runs is in
+`../references/billing.md` § Several jobs at once.
 Record each TeacherEvaluation id in the run log's lineage, with the Dataset it ran on. The
 config and job description of a running evaluation can be read back within seconds
 (`distil teacher-evaluation download-metadata`), so an override can be checked before it ends.

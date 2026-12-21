@@ -42,7 +42,7 @@ moves its `model` string to it.
 The deployment behind a primary is a session for trying the model on real traffic: it stops
 after six hours, or after one hour with no traffic, and it cannot be restarted. From then on the
 endpoint answers every call from the fallback. Serving the student again needs a new deployment
-and a new endpoint in front of it. A deployment is charged once, when it is created (`platform.md` § Billing). Delete it when
+and a new endpoint in front of it. A deployment is charged once, when it is created (`billing.md`). Delete it when
 the student should stop answering; after a delete the endpoint answers from the fallback. To serve a model
 permanently, the customer contacts contact@distillabs.ai.
 
@@ -99,4 +99,4 @@ cycle of a model.
 
 A deployment is charged once, when it is created, at the student's tier, and every replacement
 of a stopped deployment is charged again. The endpoint, the traces object and the Dataset made
-from it are free. `platform.md` § Billing.
+from it are free. `billing.md`.

@@ -119,7 +119,7 @@ rather than relying on reading it back.
 A job submitted with the wrong inputs, or one that stays in `JOB_NOT_STARTED` or `JOB_PENDING`,
 can be cancelled and submitted again from the same parent (`execution/cli.md` § Cancel a job).
 Ask the user first. A job cancelled within 30 minutes of submitting it is refunded in full
-(§ Billing) and a later cancel isn't, so catch a wrong submission early.
+(`billing.md`) and a later cancel isn't, so catch a wrong submission early.
 
 ## Smoke runs
 
@@ -136,7 +136,7 @@ A smoke run is the job made small, with the same config otherwise:
   chosen by length alone, not per class. The longest rows set peak memory, so the smoke checks
   that the full run fits.
 
-A smoke is priced on its smaller input (§ Billing), a fraction of the full run, and the upload
+A smoke is priced on its smaller input (`billing.md`), a fraction of the full run, and the upload
 for a training smoke is free. A smoke expand writes a Dataset of its own, a side branch of the
 parent: the full run is submitted on the same parent, not on the smoke's child, so the smoke
 never costs the full run any traces.
@@ -169,130 +169,6 @@ Two rules govern this, and both fail silently:
 
 An expand that ran with an override writes the overridden files into the new Dataset, so every
 Dataset after it inherits the change.
-
-## Billing
-
-Jobs that run a model are paid from one prepaid balance in US dollars. Everything else is free:
-uploads, traces objects, Datasets from traces, model uploads, inference endpoints, API keys,
-downloads and reads. A billed job is priced from its data and config when it is submitted, and
-the balance is charged then. The charge is the estimate, not what the job ends up using. When a
-job fails, its charge is refunded in full to the balance automatically, and the refund shows as
-its own line on the billing page. Deployments are the exception: a failed deployment is not
-refunded. A job cancelled within 30 minutes of submitting it is refunded in full the same way; a
-job cancelled later isn't. A new account starts with $50 of signup credit, which expires 30 days
-after signup: whatever is left of it then comes off the balance.
-
-| Job | Usage event | Quantity | Priced by |
-|---|---|---|---|
-| Teacher evaluation | `teacher_eval_tokens` | The tokens in the test set | The teacher |
-| Rollout teacher evaluation | `rollout_eval_tokens` | One conversation per test scenario, at the average tokens of a row | The teacher |
-| Student evaluation | `teacher_eval_tokens` | The judge's tokens: the tokens in the test set | The judge model (`evaluation.llm_as_a_judge_model_name`) |
-| Rollout student evaluation | `teacher_eval_tokens` | The judge's tokens: one conversation per test scenario, at the average tokens of a row | The judge model (`evaluation.llm_as_a_judge_model_name`) |
-| Relabel traces, smoke or full | `relabel_tokens` | The relabelled traces times their average tokens, once per teacher in the committee | Each relabelling teacher |
-| Synthetic data generation, smoke or full | `synth_data_tokens` | The generation target times the average tokens of a row | The teacher |
-| Rollout simulation, smoke or full | `synth_data_tokens` | Two conversations per conversation in the generation target, at the average tokens of a row, for each model that takes part: the teacher (assistant and scenario writer), the user model, and the judge when `synthgen.validation_instructions` is set | Each of those models' synthetic data generation price |
-| Model training, smoke or full | `sft_training_tokens`, `rl_training_tokens` | The train set's tokens times the epochs, split by `tuning.rlvr_dataset_size` | The student's tier |
-| Rollout RL training | `rl_training_tokens`, `teacher_eval_tokens` | One conversation per train scenario, at the average tokens of a row, once for each event; not multiplied by `num_generations` or epochs | The student's tier; the reward judge (`rollout_rl.judge_model_name`) |
-| Deployment | `deployment_created` | 1 | The student's tier |
-
-Every teacher value has its own price, and every student is in the `low`, `medium` or `high`
-tier. The teacher choice moves the price of every expand after it, and the student choice the
-price of training and deployment. Prices in USD.
-
-A thinking variant at a higher reasoning effort writes more tokens, so it costs 2 or 4 times as
-much as the same model at its lowest effort. `--dry-run` shows this as the tokens counted 2 or 4
-times, priced as the model behind the value: `zai.glm-5.3-high-thinking` on a 2M-token test set
-is 8,000,000 tokens of `zai.glm-5.3` at $7.40, the `zai.glm-5.3-low-thinking` price.
-
-Open-weight teachers:
-
-| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok | Relabel traces per 1M tok, per teacher | Synthetic data generation per 1M tok |
-|---|---|---|---|---|
-| `openai.gpt-oss-120b` | $0.63 | $2.20 | $1.50 | $1.80 |
-| `openai.gpt-oss-120b-thinking` | $1.26 | $4.40 | $3.00 | $3.60 |
-| `nvidia.nemotron-3.5-super-vl` | $0.95 | $3.20 | $2.20 | $2.60 |
-| `nvidia.nemotron-3.5-super-vl-thinking` | $1.90 | $6.40 | $4.40 | $5.20 |
-| `zai.glm-5.3-flash-low-thinking` | $0.95 | $3.20 | $2.20 | $2.60 |
-| `zai.glm-5.3-flash-high-thinking` | $3.80 | $12.80 | $8.80 | $10.40 |
-| `zai.glm-5.3-low-thinking` | $7.40 | $25.00 | $17.00 | $20.00 |
-| `zai.glm-5.3-high-thinking` | $29.60 | $100.00 | $68.00 | $80.00 |
-| `Qwen3.8-2.4T-A95B-minimal-thinking` | $12.00 | $40.00 | $28.00 | $32.00 |
-| `Qwen3.8-2.4T-A95B-medium-thinking` | $24.00 | $80.00 | $56.00 | $64.00 |
-| `moonshotai.kimi-k3.1-pro` | $16.00 | $56.00 | $36.00 | $48.00 |
-| `moonshotai.kimi-k3.1-pro-low-thinking` | $16.00 | $56.00 | $36.00 | $48.00 |
-| `moonshotai.kimi-k3.1-pro-max-thinking` | $64.00 | $224.00 | $144.00 | $192.00 |
-| `moonshotai.kimi-k3` | $24.00 | $84.00 | $54.00 | $72.00 |
-| `moonshotai.kimi-k3-low-thinking` | $24.00 | $84.00 | $54.00 | $72.00 |
-| `moonshotai.kimi-k3-max-thinking` | $96.00 | $336.00 | $216.00 | $288.00 |
-
-Proprietary teachers run teacher evaluation only (`model-catalog.md` § Teacher models):
-
-| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok |
-|---|---|---|
-| `openai.gpt-6-luna` | $0.80 | $2.80 |
-| `openai.gpt-6-luna-thinking` | $3.20 | $11.20 |
-| `google.gemini-3.1-flash-lite` | $2.30 | $8.00 |
-| `openai.gpt-5-mini` | $2.80 | $10.00 |
-| `google.gemini-3.5-flash-lite` | $3.40 | $13.00 |
-| `google.gemini-3.5-flash-lite-thinking` | $13.60 | $52.00 |
-| `google.gemini-3.6-flash` | $6.00 | $21.00 |
-| `google.gemini-3.6-flash-thinking` | $24.00 | $84.00 |
-| `google.gemini-3.7-flash` | $6.00 | $21.00 |
-| `google.gemini-3.7-flash-thinking` | $24.00 | $84.00 |
-| `google.gemini-3.8-flash` | $6.60 | $24.00 |
-| `google.gemini-3.8-flash-thinking` | $26.40 | $96.00 |
-| `openai.gpt-6.1-terra` | $8.00 | $28.00 |
-| `openai.gpt-6.1-terra-thinking` | $32.00 | $112.00 |
-| `google.gemini-3.5-flash` | $14.00 | $48.00 |
-| `google.gemini-3.5-flash-thinking` | $56.00 | $192.00 |
-| `anthropic.claude-sonnet-5-5` | $16.00 | $56.00 |
-| `anthropic.claude-sonnet-5-5-thinking` | $64.00 | $224.00 |
-| `openai.gpt-6.1-sol` | $16.00 | $56.00 |
-| `openai.gpt-6.1-sol-medium-thinking` | $32.00 | $112.00 |
-| `openai.gpt-6.1-sol-thinking` | $64.00 | $224.00 |
-| `openai.gpt-6.2-sol` | $16.00 | $56.00 |
-| `openai.gpt-6.2-sol-thinking` | $64.00 | $224.00 |
-| `google.gemini-3.1-pro-preview-thinking` | $36.00 | $128.00 |
-| `openai.gpt-5.2` | $20.00 | $70.00 |
-| `openai.gpt-5.2-thinking` | $40.00 | $140.00 |
-| `anthropic.claude-opus-5-5` | $32.00 | $120.00 |
-| `anthropic.claude-opus-5-5-thinking` | $128.00 | $480.00 |
-
-Students:
-
-| Tier | SFT training per 1M tok × epochs | RLVR training per 1M tok × epochs | Deployment | Students |
-|---|---|---|---|---|
-| `low` | $0.10 | $0.60 | $5.00 | `Qwen3.5-0.8B`, `Llama-3.2-1B-Instruct`, `Qwen3-0.6B`, `LFM2-350M`, `LFM2.5-350M`, `functiongemma-270m-it`, `gemma-3-270m-it`, `gemma-3-1b-it`, `SmolLM2-135M-Instruct` |
-| `medium` | $0.25 | $1.50 | $5.00 | `Qwen3.5-4B`, `Qwen3.5-4B-flexible-chat-template`, `Qwen3.5-2B`, `Llama-3.2-3B-Instruct`, `Qwen3-1.7B`, `Qwen3-4B-Instruct-2507`, `LFM2-1.2B`, `LFM2-2.6B`, `LFM2.5-1.2B-Instruct`, `gemma-4-E2B-it`, `gemma-3-4b-it`, `SmolLM2-1.7B-Instruct`, `LFM3-1.7B` |
-| `high` | $0.50 | $3.00 | $5.00 | `Qwen3.5-9B`, `Llama-3.1-8B-Instruct`, `Qwen3-8B`, `gemma-4-E4B-it`, `Qwen3.6-35B-A3B`, `Qwen3.6-35B-A3B-flexible-chat-template`, `Qwen3.8-27B`, `Qwen3.8-27B-flexible-chat-template`, `Granite-4.2-8B`, `Nemotron-3.5-Lightning-30B-A3B`, `Qwen4-35B-A3B` |
-
-The dry run is the source of truth: quote its price, not one worked out from these tables.
-
-**Generation depends on the parent's rows.** Generation is priced as the target times the
-average tokens of a row in the parent. A Dataset made by an expand carries the job's task
-description as a system message in every row, so generating on such a parent costs much more
-than generating on an uploaded Dataset with short rows. Observed: a 128-row smoke cost $0.05 on
-an uploaded Dataset and $3.06 on a child of an expand, with a task description of about 25,000
-characters.
-
-**Training grows with every top-up.** Training is priced from the train set's tokens, so each
-top-up raises the price of every later training run. Observed: $31, $61 and $91 for 5,000,
-10,000 and 15,000 train rows.
-
-Every submission is priced with `--dry-run` before it is submitted (`execution/cli.md`
-§ Billing), and the price is compared with the balance. A dry run is free, starts nothing, and
-takes the same config and job-description overrides as the real submission, so price the exact
-run. Read the balance against the whole plan rather than the next submission:
-a test set, a train set and a model take at least four full expand runs and a training run.
-Training can only be priced once its train set exists, so before generating data, leave room
-for it.
-
-A submission the balance does not cover is refused with 402 and creates nothing:
-`This job costs $12.40 and your balance doesn't cover it. Please top up to start it.` Never
-submit to find out. When the price is over the balance, tell the user both numbers and ask them
-to add funds on the billing page, https://app.distillabs.ai/billing. Give them the link: a
-browser that `distil billing manage` opens is on the machine the agent runs on, which may not be
-in front of the user.
 
 ## What each entity produces
 

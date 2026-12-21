@@ -8,7 +8,7 @@ unchanged.
 | | |
 |---|---|
 | **Called by** | the model-iteration phase, once per iteration (once per student when a range of students is compared) |
-| **Price** | the train set's tokens times the epochs, at the student's tier (`../references/platform.md` § Billing). It grows with every iteration, because the train set grows. A smoke costs a fraction of that |
+| **Price** | the train set's tokens times the epochs, at the student's tier (`../references/billing.md`). It grows with every iteration, because the train set grows. A smoke costs a fraction of that |
 | **Time** | grows with the train set's tokens and the epochs. Estimate it from the time per epoch in the log of a full job already run in this project, scaled to the new train set. Before the first full job, give a rough estimate and say so: a smoke trains one epoch on the longest rows and does not predict the full job's time. Measure the effect of a training setting on time instead of assuming it |
 
 ## Settings that control the output
@@ -90,8 +90,9 @@ OOM and smoke again.
 ## Step 4: Submit the full run
 
 Submit on the Dataset from Step 1, never on the smoke Dataset, with the settings that passed the
-smoke. One submission per student; they run concurrently
-(`../references/execution/cli.md` § Model training):
+smoke. One submission per student (`../references/execution/cli.md` § Model training), side by
+side or one after another as the account allows (`../references/billing.md` § Several jobs at
+once):
 
 ```bash
 distil slm create-from-dataset --output json --config model-training/<iteration>-<student>/input/config.yaml <dataset-id> | jq -r .id

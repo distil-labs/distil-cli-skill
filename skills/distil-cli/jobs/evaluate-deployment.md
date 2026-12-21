@@ -10,7 +10,7 @@ that (`../references/inference-endpoints.md` § Lifetime).
 | | |
 |---|---|
 | **Called by** | the deploy phase (the best model with production settings), and the test-set phase when an extended test set is scored without retraining |
-| **Price** | one deployment, priced by `--dry-run` (Step 2), charged at creation and not refunded when the deployment fails. The endpoint, the key and the records are free (`../references/platform.md` § Billing) |
+| **Price** | one deployment, priced by `--dry-run` (Step 2), charged at creation and not refunded when the deployment fails. The endpoint, the key and the records are free (`../references/billing.md`) |
 
 ## Settings that control the output
 

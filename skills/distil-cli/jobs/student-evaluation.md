@@ -25,7 +25,7 @@ default. If the CLI refuses `turn-by-turn` as a value of `--evaluation-type`, ru
 |---|---|
 | **Called by** | the test-set phase, for the base student; the model-iteration phase, after every training; `../playbooks/compare-and-decide.md`, for a second evaluation of a trained model |
 | **Needs** | turn-by-turn: a Dataset with test rows, refused otherwise with `A turn-by-turn student evaluation needs a Dataset with test.jsonl or turn_by_turn_test.jsonl.` Rollouts: a Dataset with `test_rollout_specs.jsonl`, refused otherwise with `A rollout student evaluation needs a Dataset with test_rollout_specs.jsonl.` |
-| **Price** | the judge's tokens, charged as `teacher_eval_tokens` at the judge model's price (`../references/platform.md` § Billing): the tokens in the test set for turn-by-turn, one conversation per test scenario for rollouts. `--dry-run` shows them as `Teacher Evaluation Tokens`, with the judge model in brackets |
+| **Price** | the judge's tokens, charged as `teacher_eval_tokens` at the judge model's price (`../references/billing.md`): the tokens in the test set for turn-by-turn, one conversation per test scenario for rollouts. `--dry-run` shows them as `Teacher Evaluation Tokens`, with the judge model in brackets |
 
 There is no smoke run: each run scores every test row or plays every test scenario.
 

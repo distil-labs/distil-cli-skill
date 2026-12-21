@@ -11,7 +11,7 @@ job covers both kinds (`../references/inference-endpoints.md` § What an endpoin
 | | |
 |---|---|
 | **Called by** | the start phase (collecting endpoint) and the deploy phase (serving endpoint) |
-| **Price** | the endpoint, keys and traces are free. A serving endpoint needs a deployment: priced by `distil deployment create-from-slm --dry-run`, charged at creation, not refunded when it fails, and charged again for every replacement (`../references/platform.md` § Billing) |
+| **Price** | the endpoint, keys and traces are free. A serving endpoint needs a deployment: priced by `distil deployment create-from-slm --dry-run`, charged at creation, not refunded when it fails, and charged again for every replacement (`../references/billing.md`) |
 
 ## Settings that control the output
 
