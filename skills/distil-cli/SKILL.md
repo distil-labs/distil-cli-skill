@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.7.0"
+  version: "17.7.1"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -179,6 +179,16 @@ of a request or at a stop.
   budget: these are theirs. Which teacher writes the rows, whether to retry a step, how strict a
   validator is: these are yours (`playbooks/make-rows.md` § A stronger teacher,
   `playbooks/blind-review.md` § When a reviewer fails).
+- **Say what each choice gets them.** Before a decision, give each option's gain in the user's
+  terms (a score they can trust, a lower bill, a model sooner), because a recommendation without
+  one asks for trust they may not have yet. When you price or propose several runs, name each
+  run and what it gives. Not "I recommend all 3 runs", but "two runs of the teacher show how much
+  scores move by chance; one of another model sets the score to reach".
+- **When a job starts, say what to expect.** With its dashboard link (§ Rules), say about how
+  long it takes, or that you do not know yet; that it runs on distil labs hardware, but you start
+  the next step only while this session runs, so closing the laptop pauses the work and not the
+  job; what comes next; and whether they need to do anything meanwhile. For example: "Training
+  takes about 40 minutes. I evaluate it next, while this session is open; nothing for you to do."
 - **After working alone, list the decisions you made for them.** A short list of the choices
   that change what they get or pay, each with its reason in a line, so they can overrule one.
 - **Keep it short.** A hand-over that fits one screen gets read. The run log holds the rest.

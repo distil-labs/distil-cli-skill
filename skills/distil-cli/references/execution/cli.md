@@ -388,7 +388,14 @@ again until it exits 0 or 1.
 
 A job that takes hours (`../platform.md` § Job status) is many runs of the loop. Record the id in
 the run log before the first run and the last status after each one, and tell the user where the
-job is between runs.
+job is between runs. After each run that exits 2, give them one line, not the loop's output: the
+status, the time since you submitted, and what the job log shows when it is cheap to read (§ Job
+logs). For example: "Generation is still running, 25 minutes in."
+
+With several jobs, such as a sweep or the evaluations of `../../playbooks/target-and-noise.md`,
+run one loop per job and tell the user about each job as it ends, with its result, rather than once when
+all have ended: "The 4B model finished training: 0.90 on the test set. The 0.8B is still
+training."
 
 ### Cancel a job
 

@@ -598,7 +598,10 @@ need `poll(..., status_field="deployment_status")`.
 Submit and wait in separate calls, so that calling `poll()` again never submits the job twice.
 A job that takes hours (`../platform.md` § Job status) is many calls. Record the id in the run
 log before the first call and the last status after each one, and tell the user where the job is
-between calls.
+between calls. After each call that returns `None`, give them one line, not the output: the
+status, the time since you submitted, and what the job log shows when it is cheap to read. With
+several jobs, call `poll()` once per job and tell the user about each job as it ends, with its
+result, rather than once when all have ended (examples: `cli.md` § Wait for a job).
 
 `GET /<collection>` lists every entity in a collection, newest first, and recovers a lost id.
 Each item has `id`, `created_at` and the parent's id under its own key (`dataset_id`, `slm_id`).
