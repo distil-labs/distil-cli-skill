@@ -113,8 +113,8 @@ rows or the mutator values before building the train set. Per row, count the row
 gets right only with their own system message, and read them to see which kinds of system
 message matter.
 
-When matching prediction rows across runs, match on the system and the last user message
-together: one user message can appear under several system prompts.
+When matching prediction lines across runs, match on the whole `prompt`, system message
+included: one conversation can appear under several system prompts.
 
 ## Deployment
 

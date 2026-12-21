@@ -130,8 +130,9 @@ there. Always pass the path into the run's `output/`
   name to a score from 0 to 1. A metric the run did not compute is `null`, not absent. A
   turn-by-turn student evaluation without `--slm` (`student-evaluation.md`) also scores the base
   student on the test rows, before any training.
-- `predictions.jsonl` holds the **tuned** model's predictions only, one test row per line with
-  `prompt`, `completion` (the reference), `prediction` and that row's score under each metric
+- `predictions.jsonl` holds the **tuned** model's predictions only, one line per assistant turn
+  of a test row (`base.should_expand_dataset`), with `prompt` (the row's messages up to that
+  turn), `completion` (the reference), `prediction` and that turn's score under each metric
   name. The base student's per-row predictions come only from a turn-by-turn student
   evaluation without `--slm`.
 - The model tarball (`distil slm download`) is needed only for local serving; the inference client

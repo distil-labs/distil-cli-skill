@@ -18,11 +18,13 @@ the words of a different label”), not label pairs, so read the errors, not onl
   generated batch; `references/group-scoring.md`) and the flagged-rows file, from the run log
   header.
 
-Rows are matched across files on the last user message. With `base.variable_system_prompt` on,
-see `references/variable-system-prompts.md`.
+A predictions file has one line per assistant turn of a test row. Lines are matched across files
+on `prompt`, the row's messages up to that turn, without its system message: in tool-calling rows
+several turns share the last user message (`references/group-scoring.md` § 4). With
+`base.variable_system_prompt` on, see `references/variable-system-prompts.md`.
 
 Write the code for these steps yourself, for this task's format and metric: a script that joins
-the prediction files on the row input and computes the numbers below. Keep it in the run
+the prediction files on that key and computes the numbers below. Keep it in the run
 directory.
 
 ## Step 1: Scores by group

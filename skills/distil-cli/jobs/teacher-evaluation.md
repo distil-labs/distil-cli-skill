@@ -152,9 +152,10 @@ project's primary metric from the run log header (`../references/evaluation-metr
 predictions file. A metric the run did not compute is `null`, not absent. Record the
 score in `run.md`, the run log's lineage row, and the reference points the calling phase uses.
 
-**The predictions file** is JSONL, one test row per line, with `prompt` (the row's messages,
-system message first), `completion` (the reference answer), `prediction` (the model's answer) and
-that row's score under each metric name. Read one row and work from what is there. Keep the file:
+**The predictions file** is JSONL, one line per assistant turn of a test row, with `prompt` (the
+row's messages up to that turn, system message first), `completion` (the reference answer),
+`prediction` (the model's answer) and that turn's score under each metric name. Read one line and
+work from what is there. Keep the file:
 the error analysis compares every later model against it.
 
 **Judge check.** Take a sample of the rows the judge marked bad on the primary metric and read

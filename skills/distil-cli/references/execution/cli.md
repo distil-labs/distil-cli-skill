@@ -478,9 +478,11 @@ rather than absent, so filter nulls before averaging.
 
 Two things about a predictions file:
 
-- It is JSONL, one test example per line, with `prompt`, `completion`, `prediction` and that
-  example's score under each metric name. `prompt` is the test row's messages, system
-  message first, and `completion` and `prediction` are assistant messages. Read one row and
+- It is JSONL, one line per assistant turn of a test row, with `prompt`, `completion`,
+  `prediction` and that turn's score under each metric name. `prompt` is the test row's
+  messages up to that turn, system message first, and `completion` and `prediction` are
+  assistant messages. A row with three assistant turns gives three lines; match lines across
+  files on `prompt` without its system message (`../group-scoring.md` § 4). Read one line and
   work from what is there.
 - `slm download-predictions` holds the tuned model's predictions only. The base model's scores
   are in `slm metrics`; its per-example predictions are not available.

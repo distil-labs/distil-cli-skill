@@ -82,8 +82,9 @@ distil student-evaluation download-predictions --file-name <run-dir>/output/pred
   absent. Read the project's primary metric from the run log header
   (`../references/evaluation-metrics.md` § Primary metric per task), or run the project's own
   scorer on the predictions file when the metric is the user's.
-- **The predictions.** One test row per line, with `prompt`, `completion` (the reference),
-  `prediction` and that row's score under each metric name, in the format of training's
+- **The predictions.** One line per assistant turn of a test row, with `prompt` (the row's
+  messages up to that turn), `completion` (the reference), `prediction` and that turn's score
+  under each metric name, in the format of training's
   predictions. Without `--slm` they are the base student's per-row predictions, which training
   does not give.
 

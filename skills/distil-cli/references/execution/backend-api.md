@@ -704,8 +704,10 @@ predictions = requests.get(slm_metrics["predictions_download_url"]).text
 The production model's score is the `teacher_performance` of the teacher evaluation that ran
 with it as the teacher.
 
-The predictions file is JSONL, one test example per line, with `prompt`, `completion`,
-`prediction` and that example's own scores. Read a row and work from what is there.
+The predictions file is JSONL, one line per assistant turn of a test row, with `prompt` (the
+row's messages up to that turn), `completion`, `prediction` and that turn's own scores. A row
+with three assistant turns gives three lines; match lines across files on `prompt` without its
+system message (`../group-scoring.md` § 4). Read a line and work from what is there.
 
 ## Fetch model artifacts
 
