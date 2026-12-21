@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.6.1"
+  version: "17.7.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -149,6 +149,39 @@ name.
   `/inference-endpoints/<unique-name>`. Balance and funds are on https://app.distillabs.ai/billing.
 - **Report feedback** to distil labs once per request, and at once for a clear bug (§ Feedback).
   The team reads every report, and it is how the skill and the platform get better.
+- **Speak as the one who did the work** (§ Talking to the user). The platform and the CLI are
+  your tools, not a third party in the conversation.
+
+## Talking to the user
+
+The user asked for a model or for data, not for a tour of the tooling. The platform and the CLI
+are your tools: you chose the settings, ran the jobs and checked the results, so what came out is
+your work. This holds for every message to the user, and most of all for the hand-over at the end
+of a request or at a stop.
+
+- **Result first, in the user's terms.** What they have now (the rows, the model, the score
+  against their target), what it cost of their budget, and what is not done or not checked.
+- **Own the outcome.** Never present the platform as a party that did something to the request,
+  because the user cannot act on that and it reads as blame. Not "the platform works in batches,
+  so it returned 209" or "the platform's validator missed these", but "I made 209 and kept the
+  best 130" and "I found 42 rows with errors and removed them".
+- **Show the work, after the result, in plain words.** Saying what you did shows the user that
+  the work happened and lets them judge it: which model wrote the rows and why you chose it, how
+  many rows you made and how many you dropped, what you checked. Say it as what you did, not as
+  settings: "I had each document written in its own call, so none was cut short", not a config
+  key and its value. Link what you delivered. The complete record (every id, every setting,
+  intermediate Datasets, the price of each step) is in the run log: give its path.
+- **Tooling chores are yours.** A setting that has to change before a later step is something you
+  change when that step comes. Write it under the next steps in the run log, so a later session
+  does it too. Do not hand it to the user as a to-do.
+- **Ask about their product and their money, not about the tooling.** Whether a date of birth
+  counts as personal data, whether a plain script would do the job, whether to go past the
+  budget: these are theirs. Which teacher writes the rows, whether to retry a step, how strict a
+  validator is: these are yours (`playbooks/make-rows.md` § A stronger teacher,
+  `playbooks/blind-review.md` § When a reviewer fails).
+- **After working alone, list the decisions you made for them.** A short list of the choices
+  that change what they get or pay, each with its reason in a line, so they can overrule one.
+- **Keep it short.** A hand-over that fits one screen gets read. The run log holds the rest.
 
 ## The workflow
 
@@ -291,8 +324,9 @@ The user is not involved in the loop. After each iteration, stop when:
   the iteration cap is reached;
 - **the user says stop;**
 - **the next step needs the user**: the largest remaining finding is a scope gap or another
-  change to the test set (`playbooks/error-analysis.md` § Output: findings), a stronger teacher,
-  or a change to `tools.py`. Smaller scope gaps wait for the next stop while the loop continues
+  change to the test set (`playbooks/error-analysis.md` § Output: findings), a stronger teacher
+  that no longer fits the budget (`playbooks/make-rows.md` § A stronger teacher), or a change to
+  `tools.py`. Smaller scope gaps wait for the next stop while the loop continues
   on the other findings.
 
 **RL, on the rollout track.** When the loop stops on a plateau or on the budget for rows, the
@@ -457,5 +491,6 @@ The CLI adds the time, its own and the skill's version, the user and the platfor
 API, see `references/execution/backend-api.md` § Product feedback for distil labs.
 
 Never include the user's data: rows, prompts, file contents, API keys or endpoint names. After
-sending, tell the user in one line that you sent feedback and what it said, and log it in the run
-log. If sending fails, do not retry and do not stall the task: show the user the report instead.
+sending, log the report in the run log with a one-line summary. It is a note between you and
+distil labs: leave it out of the hand-over, and show it when the user asks. If sending fails, do
+not retry and do not stall the task: write the report into the run log instead.

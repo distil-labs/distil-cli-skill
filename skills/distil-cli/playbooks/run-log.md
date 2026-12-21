@@ -127,6 +127,11 @@ Dated entries, oldest first: what was done, why, and the outcome with absolute n
 the plan, and every feedback report sent, with its sentiment and a one-line summary, so a resumed
 session does not send it again.
 
+The log is the complete record, so that a message to the user can tell the work in plain words
+and point here for the rest (`SKILL.md` § Talking to the user): every id, each setting and why
+it changed, the price of each step, and how a problem was found and fixed. End a session's entries with **next steps**: what a later
+session must do before the next job, for example a setting to raise before training.
+
 ## Resuming
 
 Read the header's phase status. The first phase that is not done is where the work

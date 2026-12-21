@@ -40,7 +40,8 @@ group, tag it before training (`references/group-scoring.md` § 3).
 **When the teacher fails the situation itself.** Simulated conversations are the teacher's own
 answers. If the teacher's rollout evaluation shows it failing the kind of scenario you want to
 teach, more conversations of that kind teach its mistake. Fix what the teacher is told (the
-data-making instructions) or propose a stronger teacher to the user, before adding rows.
+data-making instructions) or move to a stronger teacher (`playbooks/make-rows.md` § A stronger
+teacher: switch when it fits the budget, ask when it does not), before adding rows.
 
 Where new rows come from: rollout simulation, and relabelling while traces are left. Never
 downloaded datasets or conversations you write (`SKILL.md` § Rules).

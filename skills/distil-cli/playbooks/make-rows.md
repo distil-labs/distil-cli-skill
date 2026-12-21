@@ -150,8 +150,9 @@ passing smoke's Dataset (`jobs/rollout-simulation.md` § Step 3). Download the s
 
 ## Step 3: Review the smoke
 
-Run `playbooks/blind-review.md` on all the rows the smoke added. Then check what the review does
-not cover:
+Run `playbooks/blind-review.md` on all the rows the smoke added. A reviewer that fails or is
+stopped does not stop this loop: review its rows another way and carry on
+(`playbooks/blind-review.md` § When a reviewer fails). Then check what the review does not cover:
 
 - **Source `traces`:**
   - the share of traces the job dropped (the job log says at which step);
@@ -188,7 +189,7 @@ review shows what the change did.
 | the answers are wrong on one kind of trace (long documents, a language, a format) | relabelling instructions about that kind; a stronger teacher |
 | far fewer rows than traces | the job log says which step dropped them; with relevance filtering on, check that its thresholds are not dropping this task's traces |
 | the rows do not contain the kind of input you need | source `synthgen` for that kind |
-| the error rate stays above the threshold after the settings are settled | a stronger teacher or a committee for this split (a user decision; `SKILL.md` Phase 2) |
+| the error rate stays above the threshold after the settings are settled | a stronger teacher or a committee for this split (§ A stronger teacher, below) |
 
 **Source `synthgen`:**
 
@@ -199,7 +200,7 @@ review shows what the change did.
 | the teacher miscounts near a threshold | safe ranges in the instructions, plus explicit near-threshold values with the outcome |
 | rows state the conclusion or name the answer | instructions and a validator check against it |
 | one answer wins over another against the task's priority rule | a value per winning case; spell the rule out in the instructions |
-| the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (a user decision; `SKILL.md` Phase 2) |
+| the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (§ A stronger teacher, below) |
 
 **Source `rollouts`:**
 
@@ -211,7 +212,24 @@ review shows what the change did.
 | the assistant breaks a policy or claims an action it did not make | `synthgen.validation_instructions` to reject those conversations; when it happens often, a stronger teacher |
 | many conversations dropped at the length cap | fix a user who never finishes (`rollouts.general_user_simulator_instructions`). The cap itself is agreed and applies to every evaluation: raising it is a change for the user, and the reference scores of Phase 3 are measured again after it |
 | tools return errors production would not | a `tools.py` problem or a scenario's `initial_state`: bring a `tools.py` change to the user, because it is agreed |
-| the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (a user decision; `SKILL.md` Phase 2) |
+| the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (§ A stronger teacher, below) |
+
+**A stronger teacher.** When the rows stay wrong after the settings are settled and the cause is
+the teacher (it mislabels long documents, slips on arithmetic, loses track of mentions), change
+the teacher. Do not spend more smokes on settings. First price the remaining work with the new
+teacher (`references/platform.md` § Billing), and when a test set exists, score the new teacher
+on it once to confirm it is stronger on this task.
+
+- **Switch without asking** when the user agreed or stated a budget, and what is already spent
+  plus the priced remaining work with the new teacher still fits it. A teacher that costs more
+  per row but leaves the task inside the budget is not a question for the user. Write the switch
+  and its reason in the run log, and say it in the hand-over: which teacher, why, and what it
+  cost.
+- **Ask the user** when there is no budget, or when the remaining work would no longer fit it.
+  Bring the price of both options and your recommendation.
+
+The same holds for a committee. The new teacher must be open-weight, like every teacher that
+writes rows (`references/model-catalog.md`). The agreed target and test set do not change.
 
 **Fast path**: settings that already passed a smoke in this project go straight to the full run.
 

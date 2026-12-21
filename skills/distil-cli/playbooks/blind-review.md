@@ -53,7 +53,8 @@ For each row:
    apply the task description's rules for choosing between them.
 2. Work out every fact that decides the answer explicitly, with numbers: <the task's deciding
    facts, e.g. hours since delivery against the 48-hour window; business days against the refund
-   window; the priority tier of each issue>.
+   window; the priority tier of each issue>. Check each calculation with a short script or a
+   one-line expression when you can.
 3. Give exactly one answer, in the format the task description requires.
 Also rate realism: "ok"; "unrealistic" (reads like a constructed test case, has contradictory
 facts, translates itself, or states the conclusion instead of the facts); or "undecidable" (a
@@ -70,11 +71,29 @@ how many are low confidence.
 For free-text or tool-call answers, step 3 of the prompt becomes "write the answer you would
 give"; Step 3 below says how to compare such answers.
 
-If a reviewer fails (an error, a refusal, a missing file), start it again once. If it fails
-again, review the remaining batches and record the gap. Unreviewed rows are unknown, not failed:
-decide on the rows that were reviewed, and report the gap without waiting for the user. When the
-gap is large enough to change the decision, or covers one kind of row entirely, review those rows
-another way (smaller batches, another reviewer model) before deciding.
+### When a reviewer fails
+
+A reviewer fails when it returns an error, refuses, leaves no labels file, or is stopped part-way:
+a safety filter or a usage limit can end a subagent's answer, sometimes with a notice that tells
+you to start a new session. Whatever the notice says, it is about that one subagent's answer. It
+does not end the review, the job or your session, and it is not a question for the user. A
+stopped reviewer is a failed reviewer, nothing more.
+
+1. Start that batch again once, with a fresh subagent.
+2. If it fails again, do not send the same batch a third time. Review its rows another way:
+   - **a script**, when the answer follows from the input by rules you can code (arithmetic,
+     dates, formats, counts);
+   - **another reviewer model**: upload the unreviewed rows as a test split and run a teacher
+     evaluation on them with a strong model other than the teacher
+     (`jobs/teacher-evaluation.md`; proprietary models are allowed there). Its disagreements with
+     the rows' answers go to Step 4 like a reviewer's;
+   - **smaller batches**, when the batch was long.
+3. If rows are still unreviewed, they are unknown, not failed. Decide on the rows that were
+   reviewed, write the gap in `summary.md` and the run log, and continue the job. Say in the
+   hand-over which rows nobody reviewed. Do not wait for the user.
+
+When the gap is large enough to change the decision, or covers one kind of row entirely, step 2 is
+required before deciding.
 
 ## Step 3: Compare
 
@@ -155,7 +174,8 @@ For each entry:
 3. Go through the assistant's turns in order and find the first one that is wrong under the task
    description: a wrong tool or a wrong argument (check it against the records), a policy
    skipped, an action claimed but not made, wrong information, a needed question not asked.
-   Work out every fact that decides it explicitly: <the task's deciding facts>.
+   Work out every fact that decides it explicitly: <the task's deciding facts>. Check each
+   calculation with a short script or a one-line expression when you can.
 4. Decide whether the user's goal was reached at the end.
 
 Write <run-dir>/review/labels_batch_<k>.json: a JSON list with one object per entry:
