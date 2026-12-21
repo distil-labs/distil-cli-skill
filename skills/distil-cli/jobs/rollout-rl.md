@@ -2,9 +2,9 @@
 
 Trains a student with reinforcement learning on a Dataset's train scenarios
 (`train_rollout_specs.jsonl`). The student plays the assistant itself, several conversations per
-scenario, a reward judge scores each conversation, and the adapter learns from the scores. It
-usually continues the adapter of an SLM that was fine-tuned on the same Dataset
-(`train-model.md`). The conversations run under the same `rollouts` settings as an evaluation
+scenario, a reward judge scores each conversation, and the adapter learns from the scores. This
+job can continue a finished SFT or rollout RL model with a LoRA adapter for the same base student.
+The conversations run under the same `rollouts` settings as an evaluation
 (`../references/configuration.md` § rollouts).
 
 | | |
@@ -34,7 +34,7 @@ The `rollout_rl` section of `config.yaml` (`../references/configuration.md` § r
 
 ```bash
 distil slm create-from-dataset --dry-run --training-type rollout-rl \
-  --continue-from <fine-tuned-slm-id> <dataset-id>
+  --continue-from <trained-slm-id> <dataset-id>
 ```
 
 Add `--config <file>` when the `rollout_rl` settings differ from the Dataset's config. Add the
@@ -44,7 +44,7 @@ price to the run log's spending.
 
 ```bash
 distil slm create-from-dataset --output json --training-type rollout-rl \
-  --continue-from <fine-tuned-slm-id> <dataset-id> | jq -r .id
+  --continue-from <trained-slm-id> <dataset-id> | jq -r .id
 ```
 
 `--continue-from` is refused without `--training-type rollout-rl`. Without `--continue-from`, RL

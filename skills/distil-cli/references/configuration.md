@@ -9,7 +9,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | Parameter | Default | Notes |
 |---|---|---|
 | `task` | required | The task the student solves: `question-answering` or `chat-completion`. See `task-types.md` |
-| `visual_task` | `false` | The task inputs carry images, as `data:image/...;base64` URIs. Question answering only; every model must be vision-capable. Image traces use the `openai_messages_with_images` observation format. Synthetic data generation and RLVR are rejected. See `visual-tasks.md` |
+| `visual_task` | `false` | The task inputs carry images, as `data:image/...;base64` URIs. Question answering only; every model must be vision-capable. Image traces use the `openai_messages_with_images` observation format. Synthetic data generation and rollout RL are unavailable for vision tasks. See `visual-tasks.md` |
 | `enable_thinking` | `false` | The student is trained, evaluated and served with its chat template's thinking mode on. Synthetic data generation then writes the reasoning: the teacher produces it with each assistant message it generates. Uploaded rows keep the reasoning they carry. Reasoning students only. See `reasoning-models.md` |
 | `variable_system_prompt` | `false` | `false`: every example is trained, evaluated and served with the `task_description` as its system message, which replaces a system message found in a row or trace. `true`: every row and relabeled trace keeps its own system message (a row without one gets the `task_description`), and the served model reads the system message each request sends. See `variable-system-prompts.md` |
 | `student_model_name` | `Llama-3.2-1B-Instruct` | The base model that is fine-tuned into your student. See `model-catalog.md` |
@@ -20,6 +20,10 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `flexible_conversation_structure` | `false` | Chat completion only; requires `variable_system_prompt: true`. Rows may hold later system messages, an assistant greeting first and consecutive turns of one role, and the generation and relabelling prompts tell the teacher these shapes are valid. `data-preparation/chat-completion.md` § Flexible conversation structure |
 
 ## tuning
+
+Fine-tuning uses `tuning`. To continue an SFT or rollout RL model, start a separate
+rollout RL job (`../jobs/rollout-rl.md`) with `--continue-from` and configure it under
+`rollout_rl`. Remove any old `rlvr_*` keys from `tuning`.
 
 | Parameter | Default | Notes |
 |---|---|---|
@@ -34,31 +38,12 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `per_device_eval_batch_size` | `1` | Batch size per device of the trainer's evaluation on the validation set. Used only with `enable_trainer_internal_eval: true`, never by the post-training evaluation |
 | `num_train_epochs` | `4` | Number of fine-tuning epochs |
 | `gradient_accumulation_steps` | `1` | Steps whose gradients accumulate before one optimizer update. Multiplies the effective batch size without using more memory |
-| `enable_trainer_internal_eval` | `false` | Fine-tuning and RLVR evaluate on the validation set, which is the test split, before training and at the end of every epoch. Final metrics come from the post-training evaluation either way; `false` trains faster and with less memory |
-| `logging_steps` | `0.01` | How often fine-tuning and RLVR log their metrics, as a fraction of all optimizer steps (`0.1` logs every 10%). Above 0, at most 1 |
-| `save_steps` | `0.25` | How often fine-tuning and RLVR save a checkpoint, as a fraction of all optimizer steps (`0.1` saves every 10%). Above 0, at most 1 |
-| `memory_optimized_training` | `0` | `0`, `1` or `2`; raise it only when training runs out of GPU memory. `1`: gradient checkpointing, which recomputes activations in the backward pass instead of storing them, and is slower (RLVR also puts vLLM to sleep between generations). `2`: `1` plus activation offloading to CPU RAM, much slower. `true` reads as `2` and `false` as `0` |
+| `enable_trainer_internal_eval` | `false` | Fine-tuning evaluates on the validation set, which is the test split, before training and at the end of every epoch. Final metrics come from the post-training evaluation either way; `false` trains faster and with less memory |
+| `logging_steps` | `0.01` | How often fine-tuning logs metrics, as a fraction of all optimizer steps (`0.1` logs every 10%). Above 0, at most 1 |
+| `save_steps` | `0.25` | How often fine-tuning saves a checkpoint, as a fraction of all optimizer steps (`0.1` saves every 10%). Above 0, at most 1 |
+| `memory_optimized_training` | `0` | `0`, `1` or `2`; raise it only when training runs out of GPU memory. `1`: gradient checkpointing, which recomputes activations in the backward pass instead of storing them, and is slower. `2`: `1` plus activation offloading to CPU RAM, much slower. `true` reads as `2` and `false` as `0` |
 | `use_qlora` | `false` | Loads the base model in 4-bit NF4 (QLoRA) for fine-tuning and attaches the LoRA adapter in higher precision. The base model uses about a third of the GPU memory, and training is slightly slower. Requires bitsandbytes (Linux only) |
-| `max_completion_length` | `2048` | Tokens the student may generate: caps generation in student evaluation and the rollouts of RLVR. Teachers use `synthgen.teacher_max_tokens` instead. Raise it when training warns it is below the longest training completion |
-| `rlvr_dataset_size` | `0.0` | Fraction of the dataset in the RLVR split, from 0 to 1. RLVR, an optional reinforcement learning stage after fine-tuning, runs when this is above 0. The workflow of this skill leaves it at 0: it trains with RL only as rollout RL (§ rollout_rl). With the default RLVR batching, the split needs at least 16 rows (see `rlvr_steps_per_generation`) |
-| `rlvr_llm_as_a_judge_model_name` | inherits `base.teacher_model_name` | The judge that scores RLVR rollouts |
-| `rlvr_reward_metric` | `llm-judge-reference-free` | How the judge scores a rollout. `llm-judge-reference-free`: against the problem alone. `llm-judge-reference`: the judge also sees the reference answer. `llm-judge-reference-without-context`: the judge sees the reference but not the problem, which is much cheaper on long problems and enough when the reference fixes the answer exactly. The reward is the judge score: 1 or 0 for a pass/fail verdict, or a number from 0 to 1 when `llm_as_a_judge_instructions` ask for a graded score (`job-description.md` § Judge score modes). A rollout the judge could not score is left out of the reward |
-| `rlvr_per_device_batch_size` | `6` | Completions per forward and backward pass in RLVR training and evaluation. `rlvr_per_device_batch_size * rlvr_gradient_accumulation_steps` must be a multiple of `rlvr_num_generations`, so the gradients from one prompt stay in one optimizer step |
-| `rlvr_num_generations` | `6` | Completions sampled per prompt in RLVR training |
-| `rlvr_gradient_accumulation_steps` | `4` | Micro-batches per RLVR optimizer step, separate from `gradient_accumulation_steps`. The defaults give 6 * 4 = 24 rollouts, or 4 prompts, per optimizer step. `rlvr_steps_per_generation` must stay a multiple of it, so change the two together |
-| `rlvr_num_train_epochs` | `1` | Number of RLVR epochs |
-| `rlvr_learning_rate` | `1e-5` | Initial AdamW learning rate of RLVR, separate from `learning_rate` and much lower: at 5e-5, RLVR runs collapsed into maximum-length random text |
-| `rlvr_weight_decay` | `0.0` | AdamW weight decay of RLVR, applied to all layers except the bias and LayerNorm weights |
-| `rlvr_learning_rate_scheduler` | `constant` | Learning rate scheduler of RLVR; `learning_rate_scheduler` does not apply to it |
-| `rlvr_scale_rewards` | `batch` | How GRPO turns the centred rewards into advantages. `group` divides by the standard deviation of each prompt's group, which turns judge noise in an otherwise uniform group into a full-size advantage. `batch` divides by the standard deviation of the whole batch, so the advantage stays proportional to the reward gap. `none` leaves the centred rewards unscaled |
-| `rlvr_vllm_importance_sampling_mode` | `token_truncate` | How GRPO corrects for vLLM and the trainer giving slightly different log-probabilities to the same rollout. `token_*` uses one ratio per token, `sequence_*` one ratio per completion (the product over its tokens, which drifts far from 1 on long completions). `*_truncate` clips the ratio at `rlvr_vllm_importance_sampling_clip_max`, `*_mask` zeroes the loss above it |
-| `rlvr_vllm_importance_sampling_clip_max` | `2.0` | Upper bound of the vLLM importance-sampling ratio; `null` leaves it unbounded |
-| `rlvr_steps_per_generation` | `16` | Micro-batches of `rlvr_per_device_batch_size` rollouts that vLLM generates in one go. Must be a multiple of `rlvr_gradient_accumulation_steps`, so set the two together: with the default 16, `rlvr_gradient_accumulation_steps: 3` alone is rejected. One generation feeds `rlvr_steps_per_generation / rlvr_gradient_accumulation_steps` optimizer steps, 4 with the defaults. The first step trains on rollouts from the current weights (on-policy). Each later step trains on rollouts from weights that the earlier steps changed (off-policy), and `rlvr_epsilon` and `rlvr_epsilon_high` clip how far it can move the policy (GSPO). One generation draws `rlvr_per_device_batch_size * rlvr_steps_per_generation / rlvr_num_generations` prompts, 16 with the defaults; training fails when the RLVR split has fewer rows. `null` means `rlvr_gradient_accumulation_steps`: one optimizer step per generation, so training is on-policy and the clip never applies |
-| `rlvr_importance_sampling_level` | `sequence` | Level of the ratio between the current policy and the policy that generated the rollouts, which `rlvr_epsilon` and `rlvr_epsilon_high` clip. `token`: one ratio per token (GRPO). `sequence`: one length-normalised ratio per completion (GSPO). Matters only when training is off-policy, which it is with the defaults (`rlvr_steps_per_generation` 16, `rlvr_gradient_accumulation_steps` 4) |
-| `rlvr_epsilon` | `3e-4` | Lower clip of that ratio: an update may lower a rollout's ratio to at most 1 - `rlvr_epsilon`. The default suits sequence-level ratios (GSPO); token-level GRPO usually uses 0.2 |
-| `rlvr_epsilon_high` | `4e-4` | Upper clip of that ratio: an update may raise a rollout's ratio to at most 1 + `rlvr_epsilon_high`. The default suits sequence-level ratios (GSPO); token-level GRPO usually uses 0.28 |
-| `rlvr_overlong_punishment_cache` | `null` | Length penalty for RLVR rollouts (DAPO soft overlong punishment): the number of tokens before `max_completion_length` over which the penalty ramps up. A rollout of up to `max_completion_length - rlvr_overlong_punishment_cache` tokens has no penalty; above that the penalty falls linearly from 0 to -1 at `max_completion_length`. For example, `max_completion_length` 6144 and `rlvr_overlong_punishment_cache` 2048 give no penalty up to 4096 tokens, -0.5 at 5120 and -1 at 6144. The penalty is added to the judge score and also applies when the judge could not score the rollout. Must be below `max_completion_length`; `null` turns it off |
-| `rlvr_vllm_gpu_memory_utilization` | `0.3` | Fraction of the GPU the vLLM engine that generates the rollouts may use for its copy of the student and its KV cache. The training copy of the student uses the rest, so a student whose weights alone exceed this fraction cannot start its vLLM engine |
+| `max_completion_length` | `2048` | Tokens the student may generate: caps generation in student evaluation and rollout RL. Teachers use `synthgen.teacher_max_tokens` instead. Raise it when training warns it is below the longest training completion |
 
 ## rollouts
 
@@ -186,8 +171,7 @@ These fail at config load.
 - `synthgen.teacher_temperature` must be in [0.5, 0.7], whatever the teacher.
 - `base.enable_thinking: true` requires a reasoning student (`reasoning-models.md`).
 - `visual_task: true` requires a vision-capable model in every teacher and judge role, and a
-  vision-capable student. See `model-catalog.md`. It also requires `tuning.rlvr_dataset_size: 0`
-  (`RLVR is not supported for visual tasks`).
+  vision-capable student. See `model-catalog.md`.
 - Chat completion with tools declared restricts the student
   (`model-catalog.md` § Tool-calling compatibility).
 - `synthgen.max_tool_calls_per_turn` must match whether the job description declares tools

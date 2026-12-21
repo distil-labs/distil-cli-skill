@@ -128,7 +128,7 @@ something image-specific in the user text, such as an id the application also se
 
 ## Training
 
-- **SFT only.** RLVR is rejected: `tuning.rlvr_dataset_size` stays at 0.
+- **Supervised fine-tuning.** Use the standard SFT job.
 - **Resolution.** Training stores every image at most 1024 pixels on its long side, downscaled
   and re-encoded, while the teacher saw the full image. Small text, dense pages or fine detail
   can be legible to the teacher and not to the student. When detail is lost, crop the images to
