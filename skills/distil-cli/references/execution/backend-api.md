@@ -185,6 +185,11 @@ dataset_id = post("/datasets", body)["id"]
 `POST /datasets` validates the bundle and returns 400 with the validation error when it fails.
 `raise_with_body` is what makes the message visible instead of a bare `HTTPError`.
 
+To keep a downloaded and edited Dataset in its chain, pass the downloaded Dataset's id as the
+query parameter `parent_dataset_id`: `POST /datasets?parent_dataset_id=<id>`, with the same body
+of staged files. A `parent_dataset_id` in the body is ignored and leaves the Dataset without a
+parent. A parent that is not one of the user's Datasets answers 404.
+
 ### The SLM from staged files
 
 An SLM is normally *produced* by training. An existing one, such as a `model.tar` and

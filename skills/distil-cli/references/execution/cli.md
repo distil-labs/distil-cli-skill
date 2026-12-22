@@ -100,7 +100,11 @@ of this kind". A file named but not found is reported before anything uploads.
 
 The download commands write these same names, and `dataset download` writes the files of `tools_data/` at their relative paths, so a downloaded directory is accepted unchanged
 by `dataset create --data`. That is how a change to the rows is made, since no override reaches
-the data.
+the data. Pass `--parent <dataset-id>` with the id of the downloaded Dataset to keep the chain:
+the new Dataset's `parent_dataset_id` is that id, its `operation` stays `direct_upload`, and
+nothing else is taken from the parent. Without it the new Dataset has no parent. The parent must be one of your Datasets, in any status;
+an unknown id exits 1 and creates no Dataset. `--parent` works with `--data` and with the
+per-file flags.
 
 `distil dataset create-from-traces` takes `--config` and `--job-description` as required
 inputs, because a PreparedTraces holds neither file. `distil slm create --data <dir>` registers
