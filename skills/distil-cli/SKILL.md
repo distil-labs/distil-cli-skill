@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.8.0"
+  version: "17.9.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -145,6 +145,9 @@ name.
   (`references/billing.md`). Offer it when a submission turns out wrong or a job stays
   pending. Inside Phase 4, where the user is not involved, cancel your own submission as soon as
   you find it wrong (wrong parent, config or rows), and report it at the next stop.
+- **Find the cause before changing a setting.** When a job succeeds and its result is wrong,
+  read `references/troubleshooting.md`: it goes from the symptom to the cause to the lever.
+  Trying one setting per run without a cause costs a job each time.
 - **Log every id, score and decision** in the run log as it happens (`playbooks/run-log.md`).
   The log is how you, the user, or a later session can tell what was done and why.
 - **Show the user where to look.** When a job starts, give them its dashboard page under
@@ -452,6 +455,7 @@ user's decision.
 | `references/configuration.md` | config.yaml parameters, defaults, cross-field validation |
 | `references/model-catalog.md` | teacher and student models, defaults, task compatibility |
 | `references/reasoning-models.md` | reasoning students (`base.enable_thinking`) |
+| `references/troubleshooting.md` | a job that succeeded with a wrong result: rows of the wrong length or format, too few rows, a slow job, a model no better than the base; sizing small runs |
 | `references/variable-system-prompts.md` | per-row system prompts (`base.variable_system_prompt`) |
 | `references/visual-tasks.md` | image inputs (`base.visual_task`) and every change they make to the workflow |
 | `references/mutators.md` | diversity controls for generation (`synthgen.mutators`) and patterns that work |

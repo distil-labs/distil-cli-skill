@@ -129,6 +129,9 @@ Follow `student-evaluation.md` for scores and predictions. Use `turn-by-turn` fo
 or `rollouts` for whole test conversations. To train the adapter further on train scenarios,
 see `rollout-rl.md`.
 
+When the tuned score is no better than the base score, find the cause before training again
+(`../references/troubleshooting.md` § A trained model no better than the base model).
+
 ## Dealing with OOM
 
 When a training run runs out of memory, apply these in order; each costs more speed or quality

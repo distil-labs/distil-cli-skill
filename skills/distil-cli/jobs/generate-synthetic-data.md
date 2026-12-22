@@ -159,4 +159,7 @@ to isolate them, since nothing in a row says it was generated.
   `base.variable_system_prompt` on, check the system messages
   (`../references/variable-system-prompts.md` § Generation).
 
+When the rows are not what was asked and the log gives no error (wrong length, old format, far
+fewer rows, a slow run), go to `../references/troubleshooting.md` before changing a setting.
+
 Record the row counts and findings in `run.md` and the run log.
