@@ -34,64 +34,97 @@ Every teacher value has its own price, and every student is in the `low`, `mediu
 tier. The teacher choice moves the price of every expand after it, and the student choice the
 price of training and deployment. Prices in USD.
 
-A thinking variant at a higher reasoning effort writes more tokens, so it costs 2 or 4 times as
-much as the same model at its lowest effort. `--dry-run` shows this as the tokens counted 2 or 4
-times, priced as the model behind the value: `zai.glm-5.3-high-thinking` on a 2M-token test set
-is 8,000,000 tokens of `zai.glm-5.3` at $7.40, the `zai.glm-5.3-low-thinking` price.
+The prices are in US dollars per million tokens, with the thinking multiplier already
+included in each price. A dry run shows the multiplied token count, billed at the base
+model's rate.
 
-Open-weight teachers:
+#### Teachers for distillation
 
-| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok | Relabel traces per 1M tok, per teacher | Synthetic data generation per 1M tok |
-|---|---|---|---|---|
-| `openai.gpt-oss-120b` | $0.63 | $2.20 | $1.50 | $1.80 |
-| `openai.gpt-oss-120b-thinking` | $1.26 | $4.40 | $3.00 | $3.60 |
+| Teacher | Teacher evaluation | Rollout teacher evaluation | Relabel traces | Synthetic data generation |
+|---|---:|---:|---:|---:|
+| `openai.gpt-oss-120b-low-thinking` | $0.63 | $2.20 | $1.50 | $1.80 |
+| `openai.gpt-oss-120b-medium-thinking` | $1.26 | $4.40 | $3.00 | $3.60 |
+| `openai.gpt-oss-120b-high-thinking` | $1.26 | $4.40 | $3.00 | $3.60 |
 | `nvidia.nemotron-3.5-super-vl` | $0.95 | $3.20 | $2.20 | $2.60 |
-| `nvidia.nemotron-3.5-super-vl-thinking` | $1.90 | $6.40 | $4.40 | $5.20 |
+| `nvidia.nemotron-3.5-super-vl-default-thinking` | $1.90 | $6.40 | $4.40 | $5.20 |
 | `zai.glm-5.3-flash-low-thinking` | $0.95 | $3.20 | $2.20 | $2.60 |
 | `zai.glm-5.3-flash-high-thinking` | $3.80 | $12.80 | $8.80 | $10.40 |
 | `zai.glm-5.3-low-thinking` | $7.40 | $25.00 | $17.00 | $20.00 |
 | `zai.glm-5.3-high-thinking` | $29.60 | $100.00 | $68.00 | $80.00 |
-| `Qwen3.8-2.4T-A95B-minimal-thinking` | $12.00 | $40.00 | $28.00 | $32.00 |
+| `Qwen3.8-2.4T-A95B-low-thinking` | $12.00 | $40.00 | $28.00 | $32.00 |
 | `Qwen3.8-2.4T-A95B-medium-thinking` | $24.00 | $80.00 | $56.00 | $64.00 |
 | `moonshotai.kimi-k3.1-pro` | $16.00 | $56.00 | $36.00 | $48.00 |
 | `moonshotai.kimi-k3.1-pro-low-thinking` | $16.00 | $56.00 | $36.00 | $48.00 |
+| `moonshotai.kimi-k3.1-pro-high-thinking` | $64.00 | $224.00 | $144.00 | $192.00 |
 | `moonshotai.kimi-k3.1-pro-max-thinking` | $64.00 | $224.00 | $144.00 | $192.00 |
 | `moonshotai.kimi-k3` | $24.00 | $84.00 | $54.00 | $72.00 |
 | `moonshotai.kimi-k3-low-thinking` | $24.00 | $84.00 | $54.00 | $72.00 |
+| `moonshotai.kimi-k3-high-thinking` | $96.00 | $336.00 | $216.00 | $288.00 |
 | `moonshotai.kimi-k3-max-thinking` | $96.00 | $336.00 | $216.00 | $288.00 |
 
-Proprietary teachers run teacher evaluation only (`model-catalog.md` § Teacher models):
+#### Additional teachers for evaluation
 
-| Teacher | Teacher evaluation per 1M tok | Rollout teacher evaluation per 1M tok |
-|---|---|---|
+Use proprietary teachers for evaluation. Confirm the GLM-5.4 license before using it for
+distillation.
+
+| Teacher | Teacher evaluation | Rollout teacher evaluation |
+|---|---:|---:|
+| `anthropic.claude-haiku-5-5` | $0.80 | $2.80 |
+| `anthropic.claude-haiku-5-5-low-thinking` | $0.80 | $2.80 |
+| `anthropic.claude-haiku-5-5-medium-thinking` | $1.60 | $5.60 |
+| `anthropic.claude-haiku-5-5-high-thinking` | $3.20 | $11.20 |
 | `openai.gpt-6-luna` | $0.80 | $2.80 |
-| `openai.gpt-6-luna-thinking` | $3.20 | $11.20 |
+| `openai.gpt-6-luna-low-thinking` | $0.80 | $2.80 |
+| `openai.gpt-6-luna-medium-thinking` | $1.60 | $5.60 |
+| `openai.gpt-6-luna-high-thinking` | $3.20 | $11.20 |
 | `google.gemini-3.1-flash-lite` | $2.30 | $8.00 |
-| `openai.gpt-5-mini` | $2.80 | $10.00 |
-| `google.gemini-3.5-flash-lite` | $3.40 | $13.00 |
-| `google.gemini-3.5-flash-lite-thinking` | $13.60 | $52.00 |
-| `google.gemini-3.6-flash` | $6.00 | $21.00 |
-| `google.gemini-3.6-flash-thinking` | $24.00 | $84.00 |
-| `google.gemini-3.7-flash` | $6.00 | $21.00 |
-| `google.gemini-3.7-flash-thinking` | $24.00 | $84.00 |
-| `google.gemini-3.8-flash` | $6.60 | $24.00 |
-| `google.gemini-3.8-flash-thinking` | $26.40 | $96.00 |
+| `google.gemini-3.1-flash-lite-minimal-thinking` | $2.30 | $8.00 |
+| `google.gemini-3.1-flash-lite-low-thinking` | $2.30 | $8.00 |
+| `google.gemini-3.1-flash-lite-medium-thinking` | $4.60 | $16.00 |
+| `google.gemini-3.1-flash-lite-high-thinking` | $9.20 | $32.00 |
+| `openai.gpt-5-mini-minimal-thinking` | $2.80 | $10.00 |
+| `openai.gpt-5-mini-low-thinking` | $2.80 | $10.00 |
+| `openai.gpt-5-mini-medium-thinking` | $5.60 | $20.00 |
+| `openai.gpt-5-mini-high-thinking` | $11.20 | $40.00 |
+| `google.gemini-3.5-flash-lite-minimal-thinking` | $3.40 | $13.00 |
+| `google.gemini-3.5-flash-lite-low-thinking` | $3.40 | $13.00 |
+| `google.gemini-3.5-flash-lite-medium-thinking` | $6.80 | $26.00 |
+| `google.gemini-3.5-flash-lite-high-thinking` | $13.60 | $52.00 |
+| `google.gemini-3.8-flash-low-thinking` | $6.60 | $24.00 |
+| `google.gemini-3.8-flash-medium-thinking` | $13.20 | $48.00 |
+| `google.gemini-3.8-flash-high-thinking` | $26.40 | $96.00 |
 | `openai.gpt-6.1-terra` | $8.00 | $28.00 |
-| `openai.gpt-6.1-terra-thinking` | $32.00 | $112.00 |
-| `google.gemini-3.5-flash` | $14.00 | $48.00 |
-| `google.gemini-3.5-flash-thinking` | $56.00 | $192.00 |
-| `anthropic.claude-sonnet-5-5` | $16.00 | $56.00 |
-| `anthropic.claude-sonnet-5-5-thinking` | $64.00 | $224.00 |
-| `openai.gpt-6.1-sol` | $16.00 | $56.00 |
+| `openai.gpt-6.1-terra-low-thinking` | $12.00 | $42.00 |
+| `openai.gpt-6.1-terra-medium-thinking` | $16.00 | $56.00 |
+| `openai.gpt-6.1-terra-high-thinking` | $32.00 | $112.00 |
+| `qwen.qwen4-max` | $8.60 | $29.00 |
+| `qwen.qwen4-max-low-thinking` | $8.60 | $29.00 |
+| `qwen.qwen4-max-high-thinking` | $34.40 | $116.00 |
+| `zai.glm-5.4-low-thinking` | $8.60 | $29.00 |
+| `zai.glm-5.4-high-thinking` | $34.40 | $116.00 |
+| `google.gemini-3.5-flash-minimal-thinking` | $14.00 | $48.00 |
+| `google.gemini-3.5-flash-low-thinking` | $14.00 | $48.00 |
+| `google.gemini-3.5-flash-medium-thinking` | $28.00 | $96.00 |
+| `google.gemini-3.5-flash-high-thinking` | $56.00 | $192.00 |
+| `anthropic.claude-sonnet-5-5-low-thinking` | $16.00 | $56.00 |
+| `anthropic.claude-sonnet-5-5-medium-thinking` | $32.00 | $112.00 |
+| `anthropic.claude-sonnet-5-5-high-thinking` | $64.00 | $224.00 |
+| `openai.gpt-6.1-sol-low-thinking` | $16.00 | $56.00 |
 | `openai.gpt-6.1-sol-medium-thinking` | $32.00 | $112.00 |
-| `openai.gpt-6.1-sol-thinking` | $64.00 | $224.00 |
-| `openai.gpt-6.2-sol` | $16.00 | $56.00 |
-| `openai.gpt-6.2-sol-thinking` | $64.00 | $224.00 |
-| `google.gemini-3.1-pro-preview-thinking` | $36.00 | $128.00 |
+| `openai.gpt-6.1-sol-high-thinking` | $64.00 | $224.00 |
+| `openai.gpt-6.2-sol-low-thinking` | $16.00 | $56.00 |
+| `openai.gpt-6.2-sol-medium-thinking` | $32.00 | $112.00 |
+| `openai.gpt-6.2-sol-high-thinking` | $64.00 | $224.00 |
+| `google.gemini-3.1-pro-preview-low-thinking` | $18.00 | $64.00 |
+| `google.gemini-3.1-pro-preview-medium-thinking` | $36.00 | $128.00 |
+| `google.gemini-3.1-pro-preview-high-thinking` | $36.00 | $128.00 |
 | `openai.gpt-5.2` | $20.00 | $70.00 |
-| `openai.gpt-5.2-thinking` | $40.00 | $140.00 |
-| `anthropic.claude-opus-5-5` | $32.00 | $120.00 |
-| `anthropic.claude-opus-5-5-thinking` | $128.00 | $480.00 |
+| `openai.gpt-5.2-low-thinking` | $20.00 | $70.00 |
+| `openai.gpt-5.2-medium-thinking` | $40.00 | $140.00 |
+| `openai.gpt-5.2-high-thinking` | $40.00 | $140.00 |
+| `anthropic.claude-opus-5-5-low-thinking` | $32.00 | $120.00 |
+| `anthropic.claude-opus-5-5-medium-thinking` | $64.00 | $240.00 |
+| `anthropic.claude-opus-5-5-high-thinking` | $128.00 | $480.00 |
 
 Students:
 

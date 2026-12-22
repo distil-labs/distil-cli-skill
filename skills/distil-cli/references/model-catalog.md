@@ -11,7 +11,7 @@ accuracy matters more than cost. The config default when `student_model_name` is
 tasks and for cost. `zai.glm-5.3-low-thinking` is the large teacher, for everything else. Move
 either to its `-high-thinking` value when teacher evaluation shows the task needs more
 reasoning. The config default when `teacher_model_name` is omitted is
-`nvidia.nemotron-3.5-super-vl`, so always set the teacher explicitly.
+`zai.glm-5.3-flash-low-thinking`, so always set the teacher explicitly.
 
 **Default vision teachers: Kimi K3.** GLM 5.3 (the large teacher) is text-only, so a visual task
 (`visual-tasks.md`) needs other defaults in every teacher and judge role:
@@ -89,35 +89,43 @@ vLLM 0.36 is released (`deployment.md`).
 
 ## Teacher models (`base.teacher_model_name`)
 
-Open-weight or proprietary. Distil only from an open-weight teacher. Proprietary models are **not
-suitable for distillation**: config load accepts them, but use them only in a teacher evaluation,
-to score the production model the student replaces. Never pick one as the teacher for relabelling,
-synthetic data generation or training. Student names are not teacher values: a teacher
-evaluation of a student is refused (`../jobs/teacher-evaluation.md`).
+Use open-weight teachers for distillation. Use proprietary teachers for teacher evaluation when
+scoring the production model your student will replace. Confirm the GLM-5.4 license before using it
+for distillation.
+Choose a teacher ID from this table for a teacher evaluation (`../jobs/teacher-evaluation.md`).
 
-| Family | Values | Distillation |
-|---|---|---|
-| GLM | `zai.glm-5.3-low-thinking`, `zai.glm-5.3-high-thinking`, `zai.glm-5.3-flash-low-thinking`, `zai.glm-5.3-flash-high-thinking` | Yes |
-| Kimi | `moonshotai.kimi-k3`, `moonshotai.kimi-k3-low-thinking`, `moonshotai.kimi-k3-max-thinking`, `moonshotai.kimi-k3.1-pro`, `moonshotai.kimi-k3.1-pro-low-thinking`, `moonshotai.kimi-k3.1-pro-max-thinking` | Yes |
-| Qwen3.8 | `Qwen3.8-2.4T-A95B-minimal-thinking`, `Qwen3.8-2.4T-A95B-medium-thinking` | Yes |
-| Nemotron | `nvidia.nemotron-3.5-super-vl`, `nvidia.nemotron-3.5-super-vl-thinking` | Yes |
-| GPT OSS | `openai.gpt-oss-120b`, `openai.gpt-oss-120b-thinking` | Yes |
-| Anthropic Claude (proprietary) | `anthropic.claude-opus-5-5`, `anthropic.claude-opus-5-5-thinking`, `anthropic.claude-sonnet-5-5`, `anthropic.claude-sonnet-5-5-thinking` | No, teacher evaluation only |
-| OpenAI GPT-5 / GPT-6 (proprietary) | `openai.gpt-5-mini`, `openai.gpt-5.2`, `openai.gpt-5.2-thinking`, `openai.gpt-6-luna`, `openai.gpt-6-luna-low-thinking`, `openai.gpt-6-luna-thinking`, `openai.gpt-6.1-terra`, `openai.gpt-6.1-terra-thinking`, `openai.gpt-6.1-sol`, `openai.gpt-6.1-sol-medium-thinking`, `openai.gpt-6.1-sol-thinking`, `openai.gpt-6.2-sol`, `openai.gpt-6.2-sol-thinking` | No, teacher evaluation only |
-| Google Gemini (proprietary) | `google.gemini-3.1-pro-preview-thinking`, `google.gemini-3.1-flash-lite`, `google.gemini-3.8-flash`, `google.gemini-3.8-flash-thinking`, `google.gemini-3.7-flash`, `google.gemini-3.7-flash-thinking`, `google.gemini-3.6-flash`, `google.gemini-3.6-flash-thinking`, `google.gemini-3.5-flash`, `google.gemini-3.5-flash-thinking`, `google.gemini-3.5-flash-lite`, `google.gemini-3.5-flash-lite-thinking` | No, teacher evaluation only |
+| Model | Teacher model IDs | Image input | Distillation |
+|---|---|---|---|
+| Claude Haiku 5.5 | `anthropic.claude-haiku-5-5`, `anthropic.claude-haiku-5-5-low-thinking`, `anthropic.claude-haiku-5-5-medium-thinking`, `anthropic.claude-haiku-5-5-high-thinking` | Yes | Evaluation only |
+| Claude Opus 5.5 | `anthropic.claude-opus-5-5-low-thinking`, `anthropic.claude-opus-5-5-medium-thinking`, `anthropic.claude-opus-5-5-high-thinking` | Yes | Evaluation only |
+| Claude Sonnet 5.5 | `anthropic.claude-sonnet-5-5-low-thinking`, `anthropic.claude-sonnet-5-5-medium-thinking`, `anthropic.claude-sonnet-5-5-high-thinking` | Yes | Evaluation only |
+| Gemini 3.1 Pro Preview | `google.gemini-3.1-pro-preview-low-thinking`, `google.gemini-3.1-pro-preview-medium-thinking`, `google.gemini-3.1-pro-preview-high-thinking` | Yes | Evaluation only |
+| Gemini 3.1 Flash Lite | `google.gemini-3.1-flash-lite`, `google.gemini-3.1-flash-lite-minimal-thinking`, `google.gemini-3.1-flash-lite-low-thinking`, `google.gemini-3.1-flash-lite-medium-thinking`, `google.gemini-3.1-flash-lite-high-thinking` | Yes | Evaluation only |
+| Gemini 3.5 Flash | `google.gemini-3.5-flash-minimal-thinking`, `google.gemini-3.5-flash-low-thinking`, `google.gemini-3.5-flash-medium-thinking`, `google.gemini-3.5-flash-high-thinking` | Yes | Evaluation only |
+| Gemini 3.5 Flash Lite | `google.gemini-3.5-flash-lite-minimal-thinking`, `google.gemini-3.5-flash-lite-low-thinking`, `google.gemini-3.5-flash-lite-medium-thinking`, `google.gemini-3.5-flash-lite-high-thinking` | Yes | Evaluation only |
+| Gemini 3.8 Flash | `google.gemini-3.8-flash-low-thinking`, `google.gemini-3.8-flash-medium-thinking`, `google.gemini-3.8-flash-high-thinking` | Yes | Evaluation only |
+| Kimi K3 | `moonshotai.kimi-k3`, `moonshotai.kimi-k3-low-thinking`, `moonshotai.kimi-k3-high-thinking`, `moonshotai.kimi-k3-max-thinking` | Yes | Yes |
+| Kimi K3.1 Pro | `moonshotai.kimi-k3.1-pro`, `moonshotai.kimi-k3.1-pro-low-thinking`, `moonshotai.kimi-k3.1-pro-high-thinking`, `moonshotai.kimi-k3.1-pro-max-thinking` | Yes | Yes |
+| Nemotron 3.5 Super VL | `nvidia.nemotron-3.5-super-vl`, `nvidia.nemotron-3.5-super-vl-default-thinking` | Yes | Yes |
+| GPT-OSS 120B | `openai.gpt-oss-120b-low-thinking`, `openai.gpt-oss-120b-medium-thinking`, `openai.gpt-oss-120b-high-thinking` | No | Yes |
+| GPT-5.2 | `openai.gpt-5.2`, `openai.gpt-5.2-low-thinking`, `openai.gpt-5.2-medium-thinking`, `openai.gpt-5.2-high-thinking` | Yes | Evaluation only |
+| GPT-5 Mini | `openai.gpt-5-mini-minimal-thinking`, `openai.gpt-5-mini-low-thinking`, `openai.gpt-5-mini-medium-thinking`, `openai.gpt-5-mini-high-thinking` | Yes | Evaluation only |
+| GPT-6 Luna | `openai.gpt-6-luna`, `openai.gpt-6-luna-low-thinking`, `openai.gpt-6-luna-medium-thinking`, `openai.gpt-6-luna-high-thinking` | Yes | Evaluation only |
+| GPT-6.1 Terra | `openai.gpt-6.1-terra`, `openai.gpt-6.1-terra-low-thinking`, `openai.gpt-6.1-terra-medium-thinking`, `openai.gpt-6.1-terra-high-thinking` | Yes | Evaluation only |
+| GPT-6.1 Sol | `openai.gpt-6.1-sol-low-thinking`, `openai.gpt-6.1-sol-medium-thinking`, `openai.gpt-6.1-sol-high-thinking` | Yes | Evaluation only |
+| GPT-6.2 Sol | `openai.gpt-6.2-sol-low-thinking`, `openai.gpt-6.2-sol-medium-thinking`, `openai.gpt-6.2-sol-high-thinking` | Yes | Evaluation only |
+| Qwen3.8 2.4T A95B | `Qwen3.8-2.4T-A95B-low-thinking`, `Qwen3.8-2.4T-A95B-medium-thinking` | No | Yes |
+| Qwen4 Max | `qwen.qwen4-max`, `qwen.qwen4-max-low-thinking`, `qwen.qwen4-max-high-thinking` | Yes | Evaluation only |
+| GLM-5.3 | `zai.glm-5.3-low-thinking`, `zai.glm-5.3-high-thinking` | No | Yes |
+| GLM-5.3 Flash | `zai.glm-5.3-flash-low-thinking`, `zai.glm-5.3-flash-high-thinking` | Yes | Yes |
+| GLM-5.4 | `zai.glm-5.4-low-thinking`, `zai.glm-5.4-high-thinking` | Yes | Check license |
 
-A plain value and its `-thinking` twin point at the same model: the `-thinking` value turns the
-reasoning mode on, the plain value turns it off. Some families name the effort instead:
-`-low-thinking` / `-high-thinking` (GLM 5.3), `-minimal-thinking` / `-medium-thinking`
-(Qwen3.8), `-low-thinking` / `-max-thinking` (Kimi K3, Kimi K3.1 Pro). Kimi K3 and Kimi K3.1 Pro
-turn reasoning off with their plain value; Qwen3.8 and
-GLM 5.3 always reason and have none. GPT-6 Luna turns reasoning off with its plain value, and runs at low effort with `-low-thinking` and at high effort with `-thinking`. Claude Opus 5.5 and Sonnet 5.5, GPT-6.1 Sol, GPT-6.2 Sol,
-Gemini 3.5 to 3.8 Flash and Gemini 3.5 Flash Lite always reason too: their plain value runs at
-the lowest effort the model accepts and their `-thinking` value at high. GPT-6.1 Sol also has
-`-medium-thinking`, which runs at medium effort.
+### Thinking variants
 
-`openai.gpt-oss-120b` runs at `low` reasoning effort, `openai.gpt-oss-120b-thinking` at
-`medium`.
+A base ID without a thinking suffix turns reasoning off, for example
+`anthropic.claude-haiku-5-5`. A `-<level>-thinking` suffix selects a specific effort, for
+example `anthropic.claude-haiku-5-5-medium-thinking`. Teachers that always reason offer only
+suffixed IDs. Nemotron's `-default-thinking` enables its built-in reasoning mode.
 
 Every teacher needs `synthgen.teacher_temperature` in [0.5, 0.7] (`configuration.md`
 § Cross-field validation).
@@ -128,13 +136,7 @@ The students that support it: `reasoning-models.md`.
 
 ## Vision compatibility (`base.visual_task`)
 
-Vision teachers: `moonshotai.kimi-k3`, `moonshotai.kimi-k3-low-thinking`,
-`moonshotai.kimi-k3-max-thinking`, `moonshotai.kimi-k3.1-pro`,
-`moonshotai.kimi-k3.1-pro-low-thinking`, `moonshotai.kimi-k3.1-pro-max-thinking`,
-`zai.glm-5.3-flash-low-thinking`, `zai.glm-5.3-flash-high-thinking`,
-`nvidia.nemotron-3.5-super-vl`, `nvidia.nemotron-3.5-super-vl-thinking`. Every proprietary
-teacher is also vision-capable, for teacher evaluation only. `zai.glm-5.3-low-thinking`,
-`zai.glm-5.3-high-thinking`, Qwen3.8 and GPT OSS are text-only.
+Vision teachers are marked **Yes** in the **Image input** column of the teacher table.
 
 `visual_task: true` requires one of these in every teacher and judge role:
 `base.teacher_model_name`, `trace_processing.teacher_model_name`,

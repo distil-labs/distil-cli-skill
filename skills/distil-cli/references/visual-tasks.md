@@ -73,8 +73,9 @@ from the whole pool. So split the traces into test and train by source before th
 
 Every teacher and judge role needs a vision model, and the student a vision student; the lists
 are in `model-catalog.md` § Vision compatibility. One non-vision model in any role fails config
-load, and the usual default teacher and judge are text-only, so set `base.teacher_model_name`,
-`trace_processing.teacher_model_name` and `evaluation.llm_as_a_judge_model_name` explicitly
+load. The recommended large text teacher, `zai.glm-5.3-low-thinking`, is text-only. Set
+`base.teacher_model_name`, `trace_processing.teacher_model_name` and
+`evaluation.llm_as_a_judge_model_name` explicitly
 (`model-catalog.md` § Defaults). Answers with counts or computed values (word counts,
 coordinates, totals) can need a higher reasoning effort to be exact (`model-catalog.md`
 § Defaults says when to move the teacher up).
