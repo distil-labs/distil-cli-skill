@@ -298,17 +298,14 @@ On an account that runs one job at a time, submit each config when the one befor
 
 A smoke trains one epoch on an uploaded Dataset of the longest rows (`../platform.md` § Smoke
 runs). Build it once per Dataset, then train on it with each student's config, set to
-`tuning.num_train_epochs: 1`:
+`tuning.num_train_epochs: 1`. Copy `references/scripts/smoke_data.py` into the project root once. It
+keeps the 128 longest rows of `train.jsonl` and `turn_by_turn_train.jsonl` and the 32 longest of
+`test.jsonl` and `turn_by_turn_test.jsonl` (training reads the turn-by-turn files when they have
+rows), and removes `traces.jsonl`, which training does not read:
 
 ```bash
 distil dataset download -d smoke-data <dataset-id>                    # free
-for split in train:128 test:32 turn_by_turn_train:128 turn_by_turn_test:32; do
-  file=smoke-data/${split%%:*}.jsonl     # training reads the turn-by-turn files when they have rows
-  [ -s "$file" ] || continue
-  awk '{ print length($0) "\t" $0 }' "$file" | sort -t$'\t' -k1,1nr \
-    | head -n "${split##*:}" | cut -f2- > "$file.tmp" && mv "$file.tmp" "$file"
-done
-rm smoke-data/traces.jsonl                    # training does not read traces
+python3 smoke_data.py smoke-data
 distil dataset create --data smoke-data       # Upload successful. Dataset ID: <smoke-dataset-id>
 
 # edit smoke-qwen3.5-4b/config.yaml from the student's config: tuning.num_train_epochs: 1
@@ -388,27 +385,13 @@ before the first step.
 
 ### Wait for a job
 
-One loop waits for every job. Save it once as `poll.sh` in the project root and run
-`bash poll.sh <group> <id>`, where `<group>` is `dataset`, `teacher-evaluation`,
+One loop waits for every job. Copy `references/scripts/poll.sh` into the project root once, and run
+that copy as `bash poll.sh <group> <id>`, where `<group>` is `dataset`, `teacher-evaluation`,
 `student-evaluation`, `slm` or `deployment`:
 
 ```bash
-group=$1
-id=$2
-field=status
-if [ "$group" = deployment ]; then
-  field=deployment_status
-fi
-for attempt in 1 2 3 4 5 6 7 8; do
-  status=$(distil "$group" status --output json "$id" 2>/dev/null | jq -r ".$field // empty" 2>/dev/null)
-  case "$status" in
-    JOB_SUCCESS) echo "$status"; exit 0 ;;
-    JOB_FAILURE|JOB_STOPPED) echo "$status"; exit 1 ;;
-  esac
-  sleep 60
-done
-echo "${status:-no status read}: still running after 8 minutes"
-exit 2
+bash poll.sh slm <slm-id>
+# JOB_SUCCESS
 ```
 
 It reads the status once a minute. Only `JOB_SUCCESS`, `JOB_FAILURE` and `JOB_STOPPED` end it

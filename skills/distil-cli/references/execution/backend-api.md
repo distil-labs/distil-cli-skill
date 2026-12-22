@@ -45,186 +45,24 @@ development, with a CLI signed in to the same environment:
 export DL_PLATFORM_URL=https://api-dev.distillabs.ai
 ```
 
-Access tokens are short-lived, so the preamble below fetches a token per request rather than
+Access tokens are short-lived, so `distil_api.py` fetches a token per request rather than
 holding one. `pyyaml` is needed because a config
 is read back as `config.yaml` text and sent as a JSON object.
 
 ## Preamble
 
-Every snippet in this file assumes this block.
+Every snippet in this file assumes the helpers in `references/scripts/distil_api.py`. Copy it into the
+project root once, and start each script with:
 
 ```python
-import json
-import os
-import subprocess
-import time
-from pathlib import Path
-
-import requests
-import yaml
-
-PLATFORM_URL = os.getenv("DL_PLATFORM_URL", "https://api.distillabs.ai")
-POLL_INTERVAL_SECONDS = 60
-POLL_BUDGET_SECONDS = 8 * 60
-
-# A staging response names each file by extension; a create body names it by
-# field. These maps are the only place that difference is spelled out.
-DATASET_FIELDS = {
-    "config": "config_yaml",
-    "job_description": "job_description_json",
-    "train_data": "train_data_jsonl",
-    "test_data": "test_data_jsonl",
-    "traces": "traces_jsonl",
-    "tools_py": "tools_py",
-    "test_rollout_specs": "test_rollout_specs_jsonl",
-    "train_rollout_specs": "train_rollout_specs_jsonl",
-    "turn_by_turn_train": "turn_by_turn_train_jsonl",
-    "turn_by_turn_test": "turn_by_turn_test_jsonl",
-}
-PREPARED_TRACES_FIELDS = {"traces_jsonl": "traces_jsonl"}
-SLM_FIELDS = {"model": "model_tar", "config": "config_yaml"}
-
-
-def auth():
-    """Tokens are short-lived, so this is called per request rather than cached. A failure carries the CLI's message,
-    such as `Not logged in or session expired`."""
-    result = subprocess.run(
-        ["distil", "access-token"], capture_output=True, text=True
-    )
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip())
-    return {"Authorization": f"Bearer {result.stdout.strip()}"}
-
-
-def raise_with_body(response):
-    """raise_for_status hides the response body, which is where validation
-    errors live. Print it before raising."""
-    try:
-        response.raise_for_status()
-    except requests.exceptions.HTTPError:
-        print(f"{response.status_code}: {response.text[:2000]}")
-        raise
-
-
-def get(path):
-    response = requests.get(f"{PLATFORM_URL}{path}", headers=auth())
-    raise_with_body(response)
-    return response.json()
-
-
-def post(path, body):
-    response = requests.post(
-        f"{PLATFORM_URL}{path}",
-        data=json.dumps(body),
-        headers={"content-type": "application/json", **auth()},
-    )
-    raise_with_body(response)
-    return response.json()
-
-
-def stage(staging_route, files, fields, tools_data=None):
-    """PUT each local file to its presigned URL and return the create body.
-    Only the files given are staged and named: a Dataset file left out is an
-    empty split. `tools_data` is a local tools_data/ directory. Its files go
-    to the one presigned POST of the same staging response, and the create
-    body does not name them."""
-    urls = get(staging_route)
-    body = {}
-    for field, filepath in files.items():
-        url = urls[fields[field]]
-        put = requests.put(url, data=Path(filepath).read_bytes())
-        put.raise_for_status()
-        body[field] = url
-    if tools_data is not None:
-        upload = urls["directory_uploads"]["tools_data"]
-        root = Path(tools_data)
-        for path in sorted(root.rglob("*")):
-            relative = path.relative_to(root)
-            hidden = any(part.startswith(".") or part == "__pycache__" for part in relative.parts)
-            if path.is_file() and not hidden:
-                key = upload["key_prefix"] + relative.as_posix()
-                response = requests.post(
-                    upload["url"],
-                    data={**upload["fields"], "key": key},
-                    files={"file": path.read_bytes()},
-                )
-                raise_with_body(response)
-    return body
-
-
-def metadata_url(collection, entity_id, field):
-    """Presigned URL for a parent's config or job description.
-
-    For a Dataset an expand produced, download-metadata fills these only
-    once its job has finished; while it runs, both are null. Raise something that names the
-    entity and its status, because passing the null on to requests.get
-    fails with "Invalid URL 'None': No scheme supplied", which names
-    neither and sends you hunting for a bug in your URL building.
-    """
-    url = get(f"/{collection}/{entity_id}/download-metadata")[field]
-    if url is None:
-        status = get(f"/{collection}/{entity_id}/status")["status"]
-        raise RuntimeError(
-            f"{collection}/{entity_id}: {field} is not available yet "
-            f"(status {status}). Wait for JOB_SUCCESS before reading it."
-        )
-    return url
-
-
-def config_of(collection, entity_id):
-    """Fetch a parent's whole config as a dict.
-
-    An override replaces the config rather than merging into it, so every
-    override starts here: fetch, edit one field, send the whole thing back.
-    """
-    response = requests.get(metadata_url(collection, entity_id, "config_url"))
-    response.raise_for_status()
-    return yaml.safe_load(response.text)
-
-
-def job_description_of(collection, entity_id):
-    """Fetch a parent's whole job description as a dict. Same rule as
-    config_of: it is replaced wholesale, not merged."""
-    response = requests.get(
-        metadata_url(collection, entity_id, "job_description_url")
-    )
-    response.raise_for_status()
-    return response.json()
-
-
-def balance():
-    """The account balance: {"usd": 187.6, "label": "$187.60"}."""
-    return get("/billing/balance")["balance"]
-
-
-def price(path, body):
-    """Price a billed job without starting it: the same POST and body, with
-    ?dry_run=true. Returns charges, price, balance and
-    sufficient_balance."""
-    return post(f"{path}?dry_run=true", body)
-
-
-def poll(collection, entity_id, status_field="status"):
-    """Read the job's status once a minute for at most POLL_BUDGET_SECONDS.
-    Return JOB_SUCCESS, raise with the tail of the job log on JOB_FAILURE or
-    JOB_STOPPED, and return None when the job is still running at the end:
-    call it again. A status read that fails counts as still running."""
-    deadline = time.time() + POLL_BUDGET_SECONDS
-    while time.time() < deadline:
-        try:
-            status = get(f"/{collection}/{entity_id}/status").get(status_field)
-        except (requests.exceptions.RequestException, RuntimeError) as error:
-            status = f"status read failed ({error})"
-        if status == "JOB_SUCCESS":
-            return status
-        if status in ("JOB_FAILURE", "JOB_STOPPED"):
-            logs = get(f"/{collection}/{entity_id}/logs")["logs"]
-            raise RuntimeError(f"{collection}/{entity_id} {status}:\n{logs[-4000:]}")
-        print(f"{collection}/{entity_id}: {status}", flush=True)
-        time.sleep(POLL_INTERVAL_SECONDS)
-    print(f"{collection}/{entity_id}: still running after {POLL_BUDGET_SECONDS}s", flush=True)
-    return None
+from distil_api import *
 ```
+
+It holds `auth()`, `get()`, `post()`, `stage()`, `config_of()`, `job_description_of()`,
+`balance()`, `price()` and `poll()`, the maps between staging fields, create fields and file
+names, and `download_dataset()`, `create_dataset()` and `traces()`, which the sections below use.
+Read a helper's docstring before relying on it. It also imports `json`, `time`, `Path`,
+`requests` and `yaml`, so the snippets use them without importing them again.
 
 ## The entity model
 
@@ -250,9 +88,9 @@ Seed datasets, training datasets and 410 responses: `../migrating-old-entities.m
 
 Staging files is a three-step exchange: `GET /staging-<kind>-s3-urls` returns a presigned PUT
 URL per file, each file is PUT to its URL, and those URLs are posted back as the create body.
-`stage()` in the preamble does all three. The staging response names a file by extension
+`stage()` in `distil_api.py` does all three. The staging response names a file by extension
 (`train_data_jsonl`) while the create body names it by field (`train_data`), and the maps in
-the preamble are the only place that mapping is spelled out.
+`distil_api.py` are the only place that mapping is spelled out.
 
 `GET /staging-datasets-s3-urls` also returns `directory_uploads["tools_data"]`: one presigned POST for the whole `tools_data/` directory, with `url`, `fields` and `key_prefix`. For each file, send a form POST to `url` with `fields`, `key` set to `key_prefix` plus the file's path relative to `tools_data/` (for example `db/shop.db`), and the file last. The create body has no field for the directory: the platform takes the files from the staging location of the same response.
 
@@ -519,35 +357,17 @@ poll("slms", rl_slm_id)
 A smoke trains one epoch on an uploaded Dataset of the longest rows (`../platform.md` § Smoke
 runs). Build it once per Dataset from the downloaded splits (§ Reading a Dataset), then train
 on it with the config the full run will use, since the student and the batch size are what it
-checks:
+checks. Copy `references/scripts/smoke_data.py` into the project root next to `distil_api.py` once; it
+keeps the longest rows of each split and removes `traces.jsonl` (`cli.md` § Model training):
 
 ```python
-smoke_dir = Path("smoke-data")
-smoke_dir.mkdir(exist_ok=True)
-download = get(f"/datasets/{dataset_id}/download")
-smoke_files = [
-    ("train_data", "train_data_url", "train.jsonl", 128),
-    ("test_data", "test_data_url", "test.jsonl", 32),
-    ("turn_by_turn_train", "turn_by_turn_train_url", "turn_by_turn_train.jsonl", 128),
-    ("turn_by_turn_test", "turn_by_turn_test_url", "turn_by_turn_test.jsonl", 32),
-]
-staged = {}
-for key, field, name, count in smoke_files:
-    if not download.get(field):
-        continue
+from smoke_data import trim
 
-    lines = [line for line in requests.get(download[field]).text.splitlines() if line]
-    (smoke_dir / name).write_text("".join(f"{line}\n" for line in sorted(lines, key=len, reverse=True)[:count]))
-    staged[key] = smoke_dir / name
+download_dataset(dataset_id, "smoke-data")
+trim("smoke-data")
+smoke_dataset_id = create_dataset("smoke-data")
+
 config = config_of("datasets", dataset_id)
-(smoke_dir / "config.yaml").write_text(yaml.safe_dump(config))
-(smoke_dir / "job_description.json").write_text(json.dumps(job_description_of("datasets", dataset_id)))
-smoke_dataset_id = post("/datasets", stage("/staging-datasets-s3-urls", {
-    "config": smoke_dir / "config.yaml",
-    "job_description": smoke_dir / "job_description.json",
-    **staged,
-}, DATASET_FIELDS))["id"]
-
 config["base"]["student_model_name"] = "<student-a>"
 config.setdefault("tuning", {})["num_train_epochs"] = 1
 smoke_id = post("/slms/from-datasets", {"from": smoke_dataset_id, "config": config})["id"]
@@ -584,7 +404,7 @@ time, the second `post` fails 429: post each student when the one before has end
 
 ### Wait for a job
 
-`poll()` in the preamble is the one loop that waits for every job, the same loop as `cli.md`
+`poll()` in `distil_api.py` is the one loop that waits for every job, the same loop as `cli.md`
 § Wait for a job:
 
 ```python
@@ -661,24 +481,11 @@ the entity and its status, because the raw failure (`Invalid URL 'None'`) names 
 ### Reading a Dataset
 
 ```python
-download = get(f"/datasets/{dataset_id}/download")
-for field, name in [("train_data_url", "train.jsonl"), ("test_data_url", "test.jsonl"), ("traces_url", "traces.jsonl")]:
-    Path(name).write_bytes(requests.get(download[field]).content)
-optional_files = [
-    ("tools_py_url", "tools.py"),
-    ("test_rollout_specs_url", "test_rollout_specs.jsonl"),
-    ("train_rollout_specs_url", "train_rollout_specs.jsonl"),
-    ("turn_by_turn_train_url", "turn_by_turn_train.jsonl"),
-    ("turn_by_turn_test_url", "turn_by_turn_test.jsonl"),
-]
-for field, name in optional_files:
-    if download.get(field):
-        Path(name).write_bytes(requests.get(download[field]).content)
-for relative_path, url in download["directory_urls"].items():
-    path = Path(relative_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(requests.get(url).content)
+download_dataset(dataset_id, "data")
 ```
+
+`download_dataset()` writes every file the Dataset holds, and `tools_data/` when it has one, as
+`distil dataset download -d` does.
 
 An empty split is an empty file. The rows of a split are the parent's rows followed by the ones
 the expand added, and nothing in a row says which; download the parent too and diff to isolate
@@ -858,33 +665,11 @@ route.
 
 ### Read the traces
 
-```python
-def traces(endpoint_name, limit=None, **window):
-    """Yield an endpoint's traces, newest first, a page at a time."""
-    cursor, yielded, seen = None, 0, set()
-    while True:
-        params = dict(window, **({"pagination-cursor": cursor} if cursor else {}))
-        response = requests.get(
-            f"{PLATFORM_URL}/inference-endpoints/{endpoint_name}/traces",
-            params=params,
-            headers=auth(),
-        )
-        raise_with_body(response)
-        page = response.json()
-        for trace in page["traces"]:
-            yield trace
-            yielded += 1
-            if limit is not None and yielded >= limit:
-                return
-        cursor = page["pagination_cursor"]
-        if cursor is None or cursor in seen:
-            return
-        seen.add(cursor)
-```
+`traces()` in `distil_api.py` yields an endpoint's traces, newest first, a page at a time.
 
-The page size is the platform's, so `limit` caps what is kept and not what is transferred.
-Terminate on `pagination_cursor` being `null` and on nothing else, because an empty page can
-still carry a cursor; the `seen` guard stops a repeated cursor looping forever.
+The page size is the platform's, so `limit` caps what is kept and not what is transferred. It
+stops only when `pagination_cursor` is `null` or repeats, because an empty page can still carry a
+cursor.
 
 `from-start-time` and `to-start-time` set the window as ISO 8601 timestamps. Always send both:
 

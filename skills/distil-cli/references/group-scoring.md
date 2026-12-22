@@ -54,7 +54,7 @@ messages, leaving out system messages: the prompt is the start of its row. Compa
 message's role and text. With `base.variable_system_prompt` on, keep the system message in the
 comparison (`variable-system-prompts.md`).
 
-Copy `scripts/score_by_group.py` into the project directory once, and run that copy for every
+Copy `references/scripts/score_by_group.py` into the project directory once, and run that copy for every
 model. Run it on the new model, the best model and the teacher together, so their groups line
 up:
 

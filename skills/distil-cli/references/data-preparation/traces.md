@@ -76,34 +76,13 @@ turn to the request's `messages`, carry `tools` across when present, and write o
   for chat completion the platform drops a trace whose messages are a prefix of
   another trace's, so each loop counts once.
 
-```python
-import json
+`references/scripts/endpoint_records_to_traces.py` does this, except the filter on `metadata.source`:
+add it to `convert()` once a student fronts the endpoint. Copy the script into the project
+directory and run it on the downloaded records:
 
-def convert(record):
-    if record["metadata"].get("status") != 200:
-        return None
-    request = json.loads(record["input"])
-    reply = json.loads(record["output"])["choices"][0]["message"]
-    if not reply.get("content") and not reply.get("tool_calls"):
-        return None
-    assistant = {"role": "assistant", "content": reply.get("content") or ""}
-    if reply.get("tool_calls"):
-        assistant["tool_calls"] = reply["tool_calls"]
-    converted = {"messages": [*request["messages"], assistant]}
-    if request.get("tools"):
-        converted["tools"] = request["tools"]
-    return converted
-
-kept = skipped = 0
-with open("<endpoint-name>-traces.jsonl") as src, open("traces.jsonl", "w") as dst:
-    for line in src:
-        converted = convert(json.loads(line))
-        if converted is None:
-            skipped += 1
-            continue
-        kept += 1
-        dst.write(json.dumps(converted, ensure_ascii=False) + "\n")
-print(f"kept {kept}, skipped {skipped}")
+```bash
+python3 endpoint_records_to_traces.py <endpoint-name>-traces.jsonl traces.jsonl
+# kept 412, skipped 9
 ```
 
 Check the first converted line and the kept count against the download before uploading
