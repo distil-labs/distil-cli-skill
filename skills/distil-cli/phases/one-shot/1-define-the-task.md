@@ -5,7 +5,7 @@
 | **Input** | the first Dataset; whatever the user has given (a written spec, files, traces, a description in chat) |
 | **Output** | the scope in the run log; a draft `job_description.json` with the fields that define the task |
 | **Gate** | the user confirms the task definition |
-| **Uses** | `references/task-types.md`, `references/job-description.md`, `references/data-preparation/overview.md` |
+| **Uses** | `references/job-description.md`, `references/data-preparation/overview.md`, `references/data-preparation/rows.md` |
 
 ## Goal
 
@@ -32,7 +32,6 @@ concretely.
 | **The input inventory** | every kind of input production sends: the sources or channels, the formats and structures (plain text, documents, logs, JSON or XML dumps, tables, conversations, tool lists and their lengths), the languages, the length range, and what varies from request to request (for example the system prompt or the tool list). Mark each kind as common, or rare but important |
 | **The out-of-scope inputs** | what the model will get that it should not handle, how often, and what it should answer then |
 | **The outputs** | the answer format, the set of possible answers (every label, field or call type), and what makes an answer correct |
-| **The task type** | `question-answering` or `chat-completion`, as chosen in Phase 0 (`references/task-types.md`). Check it again now that the outputs are known. `question-answering` does not support tools: tool calls of any kind need `chat-completion`, with the tools declared in `job_description.json` |
 | **The available data** | labelled rows and who labelled them, traces, the production model and how good it is, and a production system prompt the model must keep using, if there is one |
 
 The input inventory is the item most often left incomplete, because the user's examples show the
@@ -53,14 +52,14 @@ with a short example, instead of deciding it yourself.
 
 ### The job description
 
-Write a draft of the fields of `job_description.json` that define the task (format and per-task
-rules: `references/job-description.md`).
+Write a draft of the fields of `job_description.json` that define the task (format and rules:
+`references/job-description.md`).
 
 | Field | What goes in it |
 |---|---|
 | `task_description` | what the task is and how to answer it, as the user understands it. It may be the user's own specification as written, or a draft you write from the conversation and their examples. You do not need to impose a structure on it. Check that it says what to answer for every output and for every kind of input in the inventory, or that the kind is out of scope. Every rule in it comes from the user: their spec, their answers, or their labelled examples. Record the source of each rule in the run log, and ask instead of inventing a rule for a case nobody covered |
 | `llm_as_a_judge_instructions` | what a good answer is and what fails, written as the judge's rubric (`references/job-description.md` § Judge score modes). It is part of saying what "correct" means, so it is written here. Phase 2 decides whether the judge is the primary metric or a second signal |
-| `tools` | for `chat-completion` with tools: the tool definitions the model may call |
+| `tools` | when the model calls tools: the tool definitions the model may call. Tool calls of any kind need the tools declared here (`references/data-preparation/rows.md` § Tools) |
 
 The two other fields, `synthetic_data_generation_instructions` and `trace_processing_instructions`,
 are not part of the task definition. They say how to make data: how to generate rows and how to

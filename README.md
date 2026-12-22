@@ -42,12 +42,14 @@ The skill runs every stage through the `distil` CLI, installed above. Sign in wi
 `distil auth`, or `distil signup` without an account; the skill does this itself at the start of
 a project if you skip it. On Windows, run the CLI inside WSL.
 
-## Supported Task Types
+## What it builds
 
-| Task Type | Use Case | Example |
-|-----------|----------|---------|
-| Question Answering | Extract answers from documents or images, or pick one label from a fixed set | Invoice parsing, contract analysis, intent detection, ticket triage, OCR of scanned pages |
-| Chat Completion | Conversational turns with text, tool calls, or both, with or without tool results fed back | Support chatbots, API routing, DevOps assistants, database interfaces |
+Small models for one job each, trained on conversations:
+
+- extraction and transformation: invoice parsing, contract analysis, OCR of scanned pages;
+- one label from a fixed set: intent detection, ticket triage;
+- conversations with text, tool calls, or both, with or without tool results fed back: support
+  chatbots, API routing, DevOps assistants, database interfaces.
 
 ## Layout
 

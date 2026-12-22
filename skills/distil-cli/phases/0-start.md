@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Input** | what the model does; what the user has: an LLM in production, files, both, or only a task |
-| **Output** | the project directory and run log; the task type and the track; the first Dataset id; whether traces, labelled rows and train rows exist |
+| **Output** | the project directory and run log; the track; the first Dataset id; whether traces, labelled rows and train rows exist |
 | **Gate** | the user agrees to how the model will be built |
 | **Uses** | `jobs/inference-endpoint.md`, `jobs/create-dataset.md`, `playbooks/run-log.md` |
 
@@ -16,7 +16,7 @@ files into `raw-inputs/` unchanged.
 Read the balance (`distil billing balance`, or `balance()` on the REST API), tell the user what
 the work costs (`SKILL.md` § What the work costs), and write the balance in the run log.
 
-## Step 2: Choose the task type and the track
+## Step 2: Choose the track
 
 The skill builds a model on one of two tracks. You choose the track; the user is not expected to
 know what the tracks are, and they do not need to learn it.
@@ -38,8 +38,8 @@ knows:
 4. How well does the current model, or a strong LLM, do this today, and where does it fail?
 5. Which matters more for the first model: having it soon, or the best score it can reach?
 
-Questions 3 and 4 decide the track, and question 5 decides one case of the table below. The
-answers to questions 1 and 2 give the task type, and Phase 1 builds the scope on them.
+Questions 3 and 4 decide the track, and question 5 decides one case of the table below. Phase 1
+builds the scope on the answers to questions 1 and 2.
 
 Two things decide the track: how long a conversation is, and how hard the task is.
 
@@ -68,17 +68,13 @@ Two things decide the track: how long a conversation is, and how hard the task i
 
 Longer conversations are usually also the harder tasks, so the two usually agree.
 
-The track then gives the task type (`references/task-types.md`):
+The track is the only choice made here. Nothing else about the model is decided up front: the
+first Dataset is a draft (`jobs/create-dataset.md`), and a later Dataset can change any of its
+settings.
 
-| Track | The model returns | Task type |
-|---|---|---|
-| one-shot | text or a label for one input | `question-answering` |
-| one-shot | a conversational turn or a tool call | `chat-completion` |
-| rollout | anything | `chat-completion`: this workflow uses no other task type on the rollout track. A single-turn task is a conversation with one user turn |
-
-**Inputs with images** always go on the one-shot track: a visual task is `question-answering`,
-and every row comes from a relabelled trace or from the user's own rows
-(`references/visual-tasks.md`).
+**Inputs with images** always go on the one-shot track: a visual task needs
+`base.max_assistant_turns: 1` and no tools, and every row comes from a relabelled trace or from
+the user's own rows (`references/visual-tasks.md`).
 
 What the user has does not decide the track. Traces are relabelled into rows on both tracks. On
 the one-shot track they become test rows and train rows. On the rollout track they become train
@@ -103,9 +99,8 @@ When the user wants the faster and cheaper way instead, use the one-shot track a
 decision.
 
 Phase 1 checks the choice again once the scope is written, and comes back to this step when the
-scope shows other answers to questions 3 and 4. Nothing has been built by then. When the task
-type changes with it, upload the first Dataset again with the new `base.task`, and get the user's
-agreement again.
+scope shows other answers to questions 3 and 4. Nothing has been built by then. When the track
+changes, get the user's agreement again.
 
 From here on, read only the phase files of the chosen track: `phases/one-shot/` or
 `phases/rollout/`.
@@ -147,9 +142,8 @@ and train rows.
    generation context. Create the first Dataset as in Entry C (Step C2) and continue with
    Phase 1 while the traces collect.
 3. **A3.** Create a traces object from the endpoint's records, and a Dataset from it
-   (`jobs/create-dataset.md`), with a draft config and job description: the task type
-   (`references/task-types.md`), the user's description of the task, and the defaults. Phase 1
-   and Phase 2 settle the real values.
+   (`jobs/create-dataset.md`), with a draft config and job description: the user's description
+   of the task, and the defaults. Phase 1 and Phase 2 settle the real values.
 
 The traces hold the production model's answers, not verified labels. They become test or train
 rows only through relabelling (Phase 3, Phase 4).
@@ -167,8 +161,8 @@ rows only through relabelling (Phase 3, Phase 4).
      and written test scenarios → candidate test scenarios (Phase 3). Neither goes into the first
      Dataset. Code that holds only records, constants or default states, and no tool function,
      is a document for `playbooks/compose-tools-py.md`, not code to port.
-2. **B2.** Convert them into the Dataset format (`references/data-preparation/overview.md` and the
-   file for the task type). Remove fields that leak the answer, such as a rationale. When
+2. **B2.** Convert them into the Dataset format (`references/data-preparation/overview.md` and
+   `references/data-preparation/rows.md`). Remove fields that leak the answer, such as a rationale. When
    `tools.py` will be composed (`playbooks/compose-tools-py.md`), read no record of the traces
    or rows. Check only the counts of kept and skipped records.
 3. **B3.** Upload with a draft config and job description (`jobs/create-dataset.md`).
@@ -186,17 +180,18 @@ description (`references/data-preparation/overview.md` § Empty splits).
    rollout track, say instead that every test scenario is generated, and that scenarios the
    user writes themselves make the scores closer to production.
 2. **C2.** Upload a config and a draft job description with no data files
-   (`jobs/create-dataset.md`): the task type (`references/task-types.md`), the user's
-   description of the task, and the defaults.
+   (`jobs/create-dataset.md`): the user's description of the task, the tools when the model
+   calls any, and the defaults.
 
-Whichever entry, check the task type against the answer format before the first upload
-(`references/task-types.md`): an answer that calls tools is `chat-completion`, never
-`question-answering`. Tools written into the row text of a question-answering task are just text to
-the platform, so nothing warns about it.
+Whichever entry, check the config and the job description against the answer format before
+the first upload (`references/data-preparation/rows.md` § Single-answer rows and § Tools): a
+model that answers once per input has single-answer rows, and a model whose answer calls tools needs the
+tools declared in `job_description.json`. Tools written into the row text are just text to the
+platform, so nothing warns about it.
 
 ## Step 4: Record
 
-Write to the run log: the task type, the track and the user's answers it was chosen from, the
+Write to the run log: the track and the user's answers it was chosen from, the
 entry, the first Dataset id in the lineage, and the counts of labelled rows, train rows and
 distinct traces. On the rollout track, also record whether tool code and written test scenarios
 exist, and their paths in `raw-inputs/`. Phase 1 needs to know what data exists, Phase 2 whether labelled rows exist for the teacher check, Phase 3

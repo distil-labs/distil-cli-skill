@@ -150,16 +150,16 @@ either `method` and costs one teacher call per row in the split.
 ## Mutators for labels
 
 A task whose answer is one label from a fixed set takes one mutator over all the labels, one
-value per label (`data-preparation/question-answering.md` § Classifying with
-question-answering). It is the normal exception to § How many, and in what proportions. A
+value per label (`data-preparation/rows.md` § Labels from a fixed set). It is the normal
+exception to § How many, and in what proportions. A
 second mutator whose values bear on the label (a severity, a station, a category) can lead the
 teacher to the wrong label. Prefer second mutators that leave the label alone (style, length,
 phrasing), and check the labels of the generated rows in the smoke.
 
-## Tool mutator for chat completion
+## Tool mutator
 
-For chat completion with tools, add a mutator with one value per tool:
-`data-preparation/chat-completion.md` § Synthetic data with tools.
+When the job description declares tools, add a mutator with one value per tool:
+`data-preparation/rows.md` § Synthetic data with tools.
 
 ## System-prompt mutator
 
@@ -193,7 +193,7 @@ synthgen:
 
 ## Patterns that work
 
-Learned on a classification task with 82 labels; they apply to any task.
+Learned on a model that returns one of 82 labels; they apply to any model.
 
 - **One value per label, or per slice to cover.** A value that stands for many labels ("one of
   the billing labels") leaves the teacher to choose among them, and the mix comes out uneven.

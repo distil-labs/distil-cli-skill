@@ -16,7 +16,7 @@ parent is unchanged.
 | Setting | File | What it changes |
 |---|---|---|
 | `synthetic_data_generation_instructions` | `job_description.json` | A constant added to every generation call: what the inputs look like (formats, domains, register, noise). It moves every row the same way, so it fits when the whole set is off in one direction |
-| `synthgen.mutators` | `config.yaml` | The dimensions the rows are spread over, one value sampled per call, weighted when the mix matters (`../references/mutators.md`). They shape the distribution, so they fit coverage: slices missing, rare or over-represented. For chat completion with tools, a mutator over the tools spreads rows across them (`../references/data-preparation/chat-completion.md` § Synthetic data with tools) |
+| `synthgen.mutators` | `config.yaml` | The dimensions the rows are spread over, one value sampled per call, weighted when the mix matters (`../references/mutators.md`). They shape the distribution, so they fit coverage: slices missing, rare or over-represented. When the job description declares tools, a mutator over the tools spreads rows across them (`../references/data-preparation/rows.md` § Synthetic data with tools) |
 | `synthgen.validation_instructions` | `config.yaml` | An LLM validator that rejects rows against criteria you write (§ LLM validation below) |
 | `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | How many rows the run adds to the split |
 | the rest of `synthgen` | `config.yaml` | Volume and cleanliness, not what rows are about: `use_traces_as_context`, `validation_max_total_length`, `validation_similarity_threshold` (lower it for near-duplicates), `generation_in_single_call` and the exemplar counts, `teacher_temperature`, `output_is_json` (`../references/configuration.md` § synthgen) |
@@ -90,7 +90,7 @@ What the job reads from the parent:
 
 Set deliberately: `validation_max_total_length` to the longest row expected; lower
 `generation_in_single_call` and the exemplar counts when rows are long; `output_is_json: true`
-when answers must be JSON (question answering only).
+when answers must be JSON (a job description without tools only).
 
 ## Step 2: Price it
 

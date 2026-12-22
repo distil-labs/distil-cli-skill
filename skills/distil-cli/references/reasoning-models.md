@@ -3,8 +3,7 @@
 Everything about reasoning students. A reasoning student writes its reasoning in a thinking
 block (`<think>…</think>` for Qwen3) before the answer. One config key controls it:
 `base.enable_thinking` (default `false`). With it on, synthetic data generation writes the
-reasoning, and the student is trained, evaluated and served with thinking on. It is allowed for
-every task type.
+reasoning, and the student is trained, evaluated and served with thinking on.
 
 ## When to propose it
 

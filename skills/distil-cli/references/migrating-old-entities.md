@@ -19,19 +19,12 @@ move its files into a Dataset:
      unstructured_with_openai_messages` in the config. If it holds uploaded documents, leave it
      out: a Dataset has no place for context documents.
    - **`final-synthetic-dataset/`**: move its `train.jsonl` and `test.jsonl` to the top level.
-   - **Task types a Dataset does not accept** (`question-answering-open-book`, `question-answering-closed-book`,
-     `information-extraction`, `question-answering-open-book-synthetic-context`,
-     `question-answering-legacy`): set `base.task: question-answering` and drop `context` from
-     the rows (`task-types.md`).
-   - **`classification`**: set `base.task: question-answering`, move the classes and their
-     descriptions from `classes_description` into `task_description`, and add a mutator over
-     the class labels (`data-preparation/question-answering.md` § Classifying with
-     question-answering).
-   - **`tool-calling-closed-book`** and **`multi-turn-tool-calling-closed-book`**: set
-     `base.task: chat-completion` (`data-preparation/chat-completion.md`).
-   - **`chat-completion-agentic`**: set `base.task: chat-completion`. The job description, rows
-     and the rest of the config stay as they are.
-   - **A QA job description** with text in `input_description` or `context_description`:
+   - **A `context` field on a row**: remove it, and put the text the model must read inside
+     the user message.
+   - **`classes_description` in the job description**: move the classes and their descriptions
+     into `task_description`, and add a mutator over the labels
+     (`data-preparation/rows.md` § Labels from a fixed set).
+   - **A job description** with text in `input_description` or `context_description`:
      remove the two keys.
    - **Deprecated config keys**: replace or delete them (`configuration.md` § Deprecated keys).
 3. Upload the directory: `distil dataset create --data old` (`execution/cli.md` § The Dataset).

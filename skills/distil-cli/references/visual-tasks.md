@@ -2,8 +2,8 @@
 
 Everything about image inputs. One config key controls them: `base.visual_task` (default
 `false`). With it on, user messages carry images, the teacher and the judge see them, and the
-student is a vision model trained, evaluated and served with them. It is allowed for
-`question-answering` only.
+student is a vision model trained, evaluated and served with them. It needs
+`base.max_assistant_turns: 1` and a job description without tools.
 
 The workflow in `../SKILL.md` is written for text. This page lists every change to it for a
 visual task: first the changes phase by phase, then the facts they rely on (§ When to use it to
@@ -20,7 +20,7 @@ written, with these changes.
 
 | Phase or playbook | Change |
 |---|---|
-| Phase 0 | Read this page before the first upload. The first config sets `base.task: question-answering`, `base.visual_task: true`, `trace_processing.observation_format: openai_messages_with_images` and a vision model in every role (§ Models); the create fails otherwise. Upload a sample first and price it with `--dry-run` (§ Data format). The production traces come as a traces file (Entry B): Entry A is not confirmed for images (§ Deployment). When several images come from one source, split the traces by source before the upload (§ Splitting by source) |
+| Phase 0 | Read this page before the first upload. The first config sets `base.max_assistant_turns: 1`, `base.visual_task: true`, `trace_processing.observation_format: openai_messages_with_images` and a vision model in every role (§ Models); the create fails otherwise. Upload a sample first and price it with `--dry-run` (§ Data format). The production traces come as a traces file (Entry B): Entry A is not confirmed for images (§ Deployment). When several images come from one source, split the traces by source before the upload (§ Splitting by source) |
 | Phase 1 | The input inventory lists the kinds of images (scans, photos, screenshots), their quality and resolution, and what text comes with them. Facts the image cannot show go in the user text (§ Data format) |
 | Phase 2 | Every teacher and judge role, and the student, are vision models (§ Models). The judge sees the images (§ Evaluation). The agreed sizes are counts of traces: how many for the test set and how many for training |
 | Phase 3 | A gap is filled with more traces of that kind: upload a Dataset with the current test rows and the new traces, and relabel them into the test split. Without such traces, the gap is recorded as a known blind spot. There are no per-gap generation settings |
@@ -141,8 +141,8 @@ something image-specific in the user text, such as an id the application also se
 ## Evaluation
 
 Both judge metrics receive the images with the prompt. When the teacher wrote the test set, the
-primary metric is `llm-as-a-judge-reference-free` (`evaluation-metrics.md` § Primary metric per
-task), and the judge checks the prediction against the image itself. Write the conventions a
+primary metric is `llm-as-a-judge-reference-free` (`evaluation-metrics.md` § Primary metric),
+and the judge checks the prediction against the image itself. Write the conventions a
 correct answer follows (what to transcribe, what to leave out, how to mark unclear content) into
 `llm_as_a_judge_instructions` as well as `task_description`. A pass/fail verdict cannot tell a
 page with one wrong word from a perfect one; ask for a graded score when small errors matter

@@ -25,6 +25,7 @@ of minutes, six guesses are an afternoon.
 | Several rows per teacher call share one reply | `synthgen.generation_in_single_call` is above 1 and the rows are long | `synthgen.generation_in_single_call: 1` |
 | The reply is cut at the token cap | rows end mid-sentence, or batches come back empty | raise `synthgen.teacher_max_tokens` |
 | Rows of the right length are dropped by the length cap | the log lists `Serialized conversation exceeds max length` | raise `synthgen.validation_max_total_length`; it counts the whole row, reasoning included |
+| Rows have more assistant messages than the model gives in production | count the assistant messages per row | `base.max_assistant_turns: 1` in the next Dataset's config, when every real conversation has one (`data-preparation/rows.md` § Conversation length) |
 | The teacher cannot hold the length | the levers above are set and the rows are still short or lose their thread | a stronger teacher (`../playbooks/make-rows.md` § A stronger teacher) |
 
 Rows that vary widely around the target are normal. Generate more than the target and keep the

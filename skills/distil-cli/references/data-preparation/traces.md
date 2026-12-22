@@ -16,8 +16,8 @@ The config's `trace_processing.observation_format` must name the shape of the li
 ## Observation formats (`trace_processing.observation_format`)
 
 **`openai_messages`** (default): each line has a `messages` array, with roles `system`,
-`user`, `assistant` and `tool`. Assistant turns can carry `tool_calls`. For chat completion a
-line can carry the request's `tools` list (§ Tools in traces).
+`user`, `assistant` and `tool`. Assistant turns can carry `tool_calls`. A line can carry the
+request's `tools` list (§ Tools in traces).
 
 ```jsonl
 {"messages": [{"role": "system", "content": "..."}, {"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}
@@ -73,8 +73,8 @@ turn to the request's `messages`, carry `tools` across when present, and write o
 - **The wrong model's answers**, once a student sits in front of the fallback: filter on
   `metadata.source` for the answers the next iteration should learn from.
 - **Earlier steps of an agent loop** need no filtering: an agent makes one call per step, and
-  for chat completion the platform drops a trace whose messages are a prefix of
-  another trace's, so each loop counts once.
+  the platform drops a trace whose messages are a prefix of another trace's, so each loop
+  counts once.
 
 `references/scripts/endpoint_records_to_traces.py` does this, except the filter on `metadata.source`:
 add it to `convert()` once a student fronts the endpoint. Copy the script into the project
@@ -97,7 +97,7 @@ conversion keeps `content`, which is what the application used.
   which says the same thing (`../job-description.md`). With `base.variable_system_prompt` on,
   each trace keeps its own system message instead (`../variable-system-prompts.md`). Variable input →
   user message, model output → assistant message.
-- Every trace is a multi-turn conversation rewritten whole. A simple exchange is a two-turn
+- Every trace is a multi-turn conversation rewritten whole. A simple exchange is a two-message
   conversation.
 - `synthgen.validation_max_total_length` applies to relabelled rows
   (`../configuration.md`); raise it when traces embed documents or schemas.
@@ -105,14 +105,13 @@ conversion keeps `content`, which is what the application used.
 
 ## Tools in traces
 
-A chat completion trace with a `tools` list keeps it, like a row with its own tools
-(`chat-completion.md` § Tools per row): relabelling shows the teacher those tools, validates the
+A trace with a `tools` list keeps it, like a row with its own tools
+(`rows.md` § Tools per row): relabelling shows the teacher those tools, validates the
 calls against them, and the relabelled row keeps them (also with `relabel: false`). Without the
 key the trace gets the job description's tools; `[]` means none. A trace whose `tools` do not
 parse is dropped, and so is one that calls a tool, or uses an argument name, the job description
 does not declare. A log records only the last request's tools, so a trace with its own list is
 also offered the job description's definition of any tool its earlier messages call that the
-list lacks. Relabelled `question-answering` rows get no tools.
+list lacks.
 
-Any task type can train from traces. Traces with retrieved text: `../task-types.md` § Choosing
-a task type.
+Traces with retrieved text keep it inside the user message (`rows.md` § Single-answer rows).

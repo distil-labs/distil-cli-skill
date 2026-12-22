@@ -1,7 +1,7 @@
 ---
 name: distil-cli
 metadata:
-  version: "17.11.0"
+  version: "18.0.0"
 description: >
   Use when building, training, improving or evaluating a task-specific small language model on
   the distil labs platform, end to end or one step at a time: scoping the model with the user,
@@ -243,16 +243,16 @@ its changes to each phase.
 
 ### Phase 0: Start
 
-Read `phases/0-start.md`. First ask what the model does, and choose the task type and the track
-from the answers. ◆ The user agrees to how the model will be built. Then ask what the user has.
+Read `phases/0-start.md`. First ask what the model does, and choose the track from the
+answers. ◆ The user agrees to how the model will be built. Then ask what the user has.
 **Entry A**: an LLM in production that can sit behind a distil labs inference endpoint, whose
 traffic becomes traces. **Entry B**: files to upload (labelled rows, train rows, unlabelled
 inputs, tool code, test scenarios). **Entry C**: only a task the user can describe, with no
 data; the platform makes every row. Create the project directory and the run log, and the first
 Dataset.
 
-Output: the task type and the track; the first Dataset id; whether traces, labelled test rows
-and train rows exist.
+Output: the track; the first Dataset id; whether traces, labelled test rows and train rows
+exist.
 
 ### Phase 1: Define the task
 
@@ -262,8 +262,8 @@ gave, then ask for what is missing. Every rule comes from the user; record unkno
 questions. It produces:
 
 - **the scope.** One-shot: the job and which mistakes are costly, an **input inventory** of
-  everything production sends, the out-of-scope inputs, the outputs and what is correct, the
-  task type, and the available data. Rollout:
+  everything production sends, the out-of-scope inputs, the outputs and what is correct, and
+  the available data. Rollout:
   the job, a **scenario inventory** of every kind of conversation, the tools and the data behind
   them, the policies, the out-of-scope requests, and what "goal reached" means;
 - **a draft job description that defines the task:** `task_description`, the judge instructions
@@ -287,8 +287,7 @@ description and agree it with the user. The agreement covers:
 - the metric. One-shot: deterministic when the task has one, otherwise the judge. Rollout:
   `rollout-goal-reached`, with the turn-by-turn scores as a second signal;
 - the baseline, thresholds and run sizes;
-- on the rollout track, the user simulator, the length cap of a conversation, and whether the
-  budget covers an RL run.
+- on the rollout track, the user simulator and whether the budget covers an RL run.
 
 When the user provided a test set or test scenarios, one teacher evaluation on them is a sanity
 check of the job description, shown to the user. It is not a tuning step, because Phase 3 builds
@@ -296,8 +295,8 @@ the real test set next.
 
 Output: the agreement, the agreed job description, and the root Dataset that carries it. ◆ The
 user agrees to both. Once agreed, the job description is not changed, and neither are the judge
-instructions in it and the judge model, and on the rollout track the user simulator, the length
-cap and `tools.py`.
+instructions in it and the judge model, and on the rollout track the user simulator and
+`tools.py`.
 
 ### Phase 3: Test set
 
@@ -381,9 +380,11 @@ first.
 A project on the one-shot track can move when fine-tuning stays below the target and the user
 wants scores on whole conversations or RL. Offer it in the stop report when Phase 4 stops on a
 plateau below the target. The train rows carry over, because both tracks fine-tune on the same
-rows. A `question-answering` project becomes `chat-completion`: upload its files again with the
-new `base.task`. Continue at Phase 1 of the rollout track with the best Dataset: add `tools.py`,
-agree the judge instructions for "goal reached", and build test scenarios in Phase 3. The earlier test rows stay as the turn-by-turn second signal. Scores on the test
+rows. Continue at Phase 1 of the rollout track with the best Dataset: add `tools.py`,
+agree the judge instructions for "goal reached", and build test scenarios in Phase 3. When the
+Dataset has `base.max_assistant_turns: 1` and the model speaks more than once in a conversation
+or continues from tool results, remove the key from the next Dataset's config, so that the
+default `64` applies: at `1` a played conversation ends after the model's first answer. The earlier test rows stay as the turn-by-turn second signal. Scores on the test
 scenarios are not comparable with the earlier scores, so start a new ledger section. It is the
 user's decision.
 
@@ -409,7 +410,7 @@ user's decision.
 
 | File | Read it when |
 |---|---|
-| `phases/0-start.md` | starting a project: the task type and the track, entry points, first Dataset |
+| `phases/0-start.md` | starting a project: the track, entry points, first Dataset |
 | `phases/one-shot/1-define-the-task.md` | one-shot: scope, input inventory, and the draft job description |
 | `phases/one-shot/2-plan-the-build.md` | one-shot: agreeing teacher, students, budget, metric, thresholds; checking and agreeing the job description |
 | `phases/one-shot/3-test-set.md` | one-shot: checking the test set's coverage against the scope, filling gaps, agreeing it; target and noise |
@@ -441,9 +442,8 @@ user's decision.
 | `jobs/local-deployment.md` | serving a trained model with vLLM on the user's GPU |
 | `references/platform.md` | entities, expand operations, job status, smoke runs, overrides, outputs |
 | `references/billing.md` | prices, charges and refunds, pricing a submission, how many jobs run at once |
-| `references/task-types.md` | the task types and how to choose one |
 | `references/data-preparation/overview.md` | the Dataset directory contract (read first for uploads) |
-| `references/data-preparation/<task>.md` | per-task data format: `question-answering.md`, `chat-completion.md` |
+| `references/data-preparation/rows.md` | the row format: conversations, single-answer rows, labels, tools, conversation length |
 | `references/data-preparation/traces.md` | trace formats; converting endpoint records |
 | `references/rollout-specs.md` | rollout specs (scenarios): the fields, writing one, evaluation criteria |
 | `references/tools-py-contract.md` | the rules a `tools.py` follows, and its limits |
@@ -451,15 +451,15 @@ user's decision.
 | `references/tools-py-example.md` | a complete `tools.py` port with its approvals |
 | `references/tools-py-writing-rules.md` | the rules for writing `tools.py` from tool definitions, traces and documents |
 | `references/tools-py-replay.md` | replaying a recorded conversation against `tools.py`; scoring the held-out traces |
-| `references/job-description.md` | writing job descriptions per task type; judge instructions |
+| `references/job-description.md` | writing job descriptions; judge instructions |
 | `references/configuration.md` | config.yaml parameters, defaults, cross-field validation |
-| `references/model-catalog.md` | teacher and student models, defaults, task compatibility |
+| `references/model-catalog.md` | teacher and student models, defaults, tool-calling compatibility |
 | `references/reasoning-models.md` | reasoning students (`base.enable_thinking`) |
 | `references/troubleshooting.md` | a job that succeeded with a wrong result: rows of the wrong length or format, too few rows, a slow job, a model no better than the base; sizing small runs |
 | `references/variable-system-prompts.md` | per-row system prompts (`base.variable_system_prompt`) |
 | `references/visual-tasks.md` | image inputs (`base.visual_task`) and every change they make to the workflow |
 | `references/mutators.md` | diversity controls for generation (`synthgen.mutators`) and patterns that work |
-| `references/evaluation-metrics.md` | metrics per task, rollout evaluations, the default metric, noise, verdicts |
+| `references/evaluation-metrics.md` | the turn-by-turn metrics, rollout evaluations, the default metric, noise, verdicts |
 | `references/group-scoring.md` | scores per group of test rows: the groups file, tagging a slice, the scorer, small-group noise |
 | `references/deployment.md` | model artifacts, the inference client, local serving |
 | `references/inference-endpoints.md` | endpoints: collecting and serving, lifetime, keys, records |

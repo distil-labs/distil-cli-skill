@@ -131,7 +131,7 @@ reasoning model) and the `rollout-goal-reached` score. A conversation ends in on
 | `termination_reason` | Meaning | In the score |
 |---|---|---|
 | `complete` | the simulated user replied `###STOP###` | judged |
-| `max_turns` | the conversation reached `rollouts.max_total_turns` messages | judged |
+| `max_turns` | the conversation reached `base.max_assistant_turns` assistant messages. The check follows each assistant turn, so a turn of several model calls can end above it. With a value of `1` the conversation ends as `complete` after the model's one answer | judged |
 | `assistant_failure` | the model returned no usable turn after the retries | judged |
 | `user_sim_error` | the user simulator returned no usable message after the retries | left out: the failure is not the model's |
 | `tool_error` | the tools' code could not run: `init_state` failed or returned a state that is not plain JSON, a call changed data outside the state, or too many calls were lost to a timeout or a crash | left out, for the same reason |

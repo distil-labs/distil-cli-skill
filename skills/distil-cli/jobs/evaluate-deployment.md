@@ -21,7 +21,7 @@ that (`../references/inference-endpoints.md` § Lifetime).
 | Token limit | `max_tokens` | The longest answer; a cut-off answer scores as wrong |
 | Thinking | `extra_body={"chat_template_kwargs": {"enable_thinking": …}}` | A model trained without thinking must run with it off (`../references/reasoning-models.md` § Deployment) |
 | JSON mode | `response_format={"type": "json_object"}` | For every task with JSON answers (`synthgen.output_is_json`), as `model_client.py` and the platform's evaluation do; without it the model sometimes writes malformed JSON |
-| Tools | `tools`, `tool_choice` | For `chat-completion` with tools, as in `model_client.py` |
+| Tools | `tools`, `tool_choice` | For a model with tools, as in `model_client.py` |
 | Concurrency | requests in flight at once | Speed. Keep it at 1–2: one deployment returned corrupted answers under 16 concurrent requests (accuracy 0.905 against 0.960 at 1) |
 | The fallback | `--fallback-model` at endpoint creation | An OpenRouter model, required by every endpoint. It answers when the deployment fails, which is why Step 5 checks the records |
 

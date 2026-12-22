@@ -45,7 +45,7 @@ phase reads.
 
 Entry: A (endpoint <unique-name>) | B (upload) | C (no data)   ·   Backend: CLI | API
 Track: one-shot | rollout (chosen from: <the user's answers in Phase 0>)
-Task type: …   ·   Teacher: …   ·   Test-row teacher: … (if different)   ·   Student(s): …
+Teacher: …   ·   Test-row teacher: … (if different)   ·   Student(s): …
 Metric: llm-as-a-judge-reference-free   ·   Judge: <model>, rubric in job_description.json
 Budget: $… and … iterations   ·   Spent: $…   ·   Balance at start: $…
 Review thresholds: label errors ≤ …%, undecidable ≤ …%, test-set sample … rows
@@ -63,9 +63,9 @@ Best model: <SLM id> (<score>) · Best Dataset: <id>
 On the rollout track the header has the same lines, with these differences:
 
 ```markdown
-Task type: chat-completion   ·   Teacher: …   ·   Test-scenario teacher: … (if different)   ·   User simulator: …   ·   Student(s): …
+Teacher: …   ·   Test-scenario teacher: … (if different)   ·   User simulator: …   ·   Student(s): …
 Metric: rollout-goal-reached   ·   Second signal: <metric> on the turn-by-turn test rows | none (no test rows)   ·   Judge: <model>, instructions in job_description.json
-Conversation length cap: <rollouts.max_total_turns>   ·   RL in the plan: yes | no
+RL in the plan: yes | no
 Review thresholds: conversations with a clear error ≤ …%, not judgeable ≤ …%, test-set sample … scenarios
 Run sizes: smoke … conversations, first train set … conversations, top-up … conversations
 tools.py: <path> (approved <date>; a scenario can set: <parts of the state>)

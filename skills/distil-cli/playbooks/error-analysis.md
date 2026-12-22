@@ -32,7 +32,7 @@ directory.
 Score the predictions with the project's metric (Phase 2): overall, for each row group, and
 without the flagged rows, with the project's `score_by_group.py` (`references/group-scoring.md`
 § 4). Use the per-row scores the platform's predictions file carries for its
-metrics (`binary`, `rouge`, `llm-as-a-judge`, `llm-as-a-judge-reference-free`), or the user's scorer
+metrics (`rouge`, the tool-call metrics, `llm-as-a-judge`, `llm-as-a-judge-reference-free`), or the user's scorer
 for a metric the platform does not compute. A metric computed over the whole set (an F1 over
 spans or classes) has to be computed per group, not averaged over rows.
 

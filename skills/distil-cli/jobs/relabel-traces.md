@@ -133,8 +133,9 @@ relabelled, so diff against the parent's split to isolate them.
 - **Count.** How many traces reached the split, against the count asked for, and how many traces
   remain (the job log says how many were dropped and why). Near-total loss usually means the
   relevance filter and the job description disagree about what the task is. A count far below
-  the traces used, without filtering, usually means the traces do not match the task type, for
-  example multi-turn traces for a single-turn task.
+  the traces used, without filtering, usually means the traces do not match the config, for
+  example multi-turn traces with `base.max_assistant_turns: 1`
+  (`../references/data-preparation/rows.md` § Conversation length).
 - **Correctness.** Valid rows in the right format, and relabelled answers that are correct under
   the job description and better than the originals where they differ. Read a handful of traces
   and their rows side by side. Label correctness is verified by the blind review the calling

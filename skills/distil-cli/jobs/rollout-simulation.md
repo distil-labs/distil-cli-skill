@@ -14,7 +14,7 @@ split (`../references/platform.md` § The expand operations); the parent is unch
 | | |
 |---|---|
 | **Called by** | the make-rows playbook with source `rollouts`, for the test split (test-set phase) or the train split (model-iteration phase), as a smoke or a full run |
-| **Needs** | a Dataset whose config sets the split's target above 0 (`synthgen.test_generation_target` defaults to 0, so a run into the test split with an unchanged config adds nothing); `tools.py` when the job description has tools (`../references/tools-py-contract.md`), and no `tools.py` when it has none. The workflow of this skill runs it on `chat-completion` Datasets |
+| **Needs** | a Dataset whose config sets the split's target above 0 (`synthgen.test_generation_target` defaults to 0, so a run into the test split with an unchanged config adds nothing); `tools.py` when the job description has tools (`../references/tools-py-contract.md`), and no `tools.py` when it has none |
 | **Price** | the dry run prints it (`../references/billing.md`) |
 
 The job does not read traces. Relabelling turns traces into rows (`relabel-traces.md`).
@@ -29,7 +29,7 @@ The job does not read traces. Relabelling turns traces into rows (`relabel-trace
 | `rollouts.spec_validation_instructions` | `config.yaml` | An LLM validator of each generated scenario, before it is played: reject records that contradict the user's story, or goals the tools cannot reach. It reads the scenario and the system prompt, not the tool definitions or `tools.py`, so the instructions have to say what the tools can do. Its model is `rollouts.spec_validation_model_name` |
 | `synthgen.validation_instructions` | `config.yaml` | An LLM validator of each played conversation: reject conversations in which the assistant did something the data should not teach. Its model is the judge model (`evaluation.llm_as_a_judge_model_name`). A scenario is kept only with its conversation, so on the test split this also selects the scenarios |
 | `synthgen.train_generation_target`, `synthgen.test_generation_target` | `config.yaml` | About how many conversations the run adds to the split: it works in whole batches, so it can add up to one batch more |
-| `rollouts.max_total_turns` | `config.yaml` | The cap on messages in one conversation, user, assistant and tool messages together (default 16). A conversation that reaches it is dropped. The same setting caps the conversations of every rollout evaluation, so a project fixes it once |
+| `base.max_assistant_turns` | `config.yaml` | The number of assistant messages (model calls) after which a conversation ends (default 64). A conversation that ends with `max_turns` is dropped (at `1` it ends as `complete` after the one answer and is kept). The same setting caps the conversations of every rollout evaluation. Rollout scores measured at two values do not compare, so do not change it for a single data run |
 | `base.teacher_model_name` | `config.yaml` | Who plays the assistant, and by default who writes the scenarios and plays the user. `rollouts.spec_generation_model_name` and `rollouts.user_model_name` name other models for those two roles |
 | `synthgen.teacher_temperature` | `config.yaml` | The sampling temperature of the assistant and of the simulated user (default 0.7) |
 | `synthgen.validation_similarity_threshold` | `config.yaml` | How alike two conversations may be before the newer one is dropped as a duplicate (default 0.95) |
@@ -46,8 +46,9 @@ list of `rollouts` settings: `../references/configuration.md` § rollouts.
 A played conversation becomes rows when all of these hold. The job log counts what each check
 dropped.
 
-- It ended because the user was done. A conversation that ran into `rollouts.max_total_turns`,
-  or in which the assistant failed a turn, is dropped.
+- It ended because the user was done (or, at `base.max_assistant_turns: 1`, after the model's
+  one answer). A conversation that ended with `max_turns`, or in which the assistant failed a
+  turn, is dropped.
 - No simulator failed: the user simulator returned a message every time, and the tools' code
   could run. A tool that raises or gets wrong arguments does not drop the conversation: the
   assistant sees the error and the conversation goes on. The same holds for a tool that leaves

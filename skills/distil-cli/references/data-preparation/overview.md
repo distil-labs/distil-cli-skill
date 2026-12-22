@@ -1,6 +1,6 @@
 # Data Preparation: Overview
 
-The Dataset directory contract. Read it before any task-specific page.
+The Dataset directory contract. Read it before `rows.md` and `traces.md`.
 
 ## The Dataset directory
 
@@ -36,16 +36,13 @@ operations). All data files are JSONL.
 
 ## Row format
 
-Train and test rows are chat-format conversations.
-
-| Task | Row shape |
-|---|---|
-| `question-answering` | `{"messages": [<user>, <assistant>]}` |
-| `chat-completion` | `{"messages": [<user>, <assistant>, ...]}`, assistant turns carry content, `tool_calls`, or both, and `<tool>` results may follow a turn with calls |
+Train and test rows are chat-format conversations:
+`{"messages": [<user>, <assistant>, ...]}`. Assistant turns carry content, `tool_calls`, or both,
+and `<tool>` results may follow a turn with calls.
 
 - `<user>` and `<assistant>` are `{"role": ..., "content": "<non-empty>"}`. The final assistant
-  message carries the answer or label as `content`.
-- Chat completion rows, tool calls and role rules: `chat-completion.md`.
+  message carries the answer or label as `content`, or the tool calls.
+- Conversation length, single-answer rows, tool calls and role rules: `rows.md`.
 - An assistant message may carry `reasoning_content` for a reasoning student
   (`../reasoning-models.md`); it is dropped on load unless `base.enable_thinking` is true.
 - A row may start with one `system` message. It is kept only when
@@ -55,19 +52,19 @@ Train and test rows are chat-format conversations.
 
 Trace rows follow `trace_processing.observation_format` (`traces.md`).
 
-Full examples: the task-specific pages.
+Full examples: `rows.md`.
 
 ## Validation rules
 
 Enforced at upload and before every expand, so check before submitting.
 
-- [ ] every message `content` is non-empty, except a chat completion assistant turn that
-      carries only `tool_calls`
+- [ ] every message `content` is non-empty, except an assistant turn that carries only
+      `tool_calls`
 - [ ] per row, total length <= `synthgen.validation_max_total_length` (`../configuration.md`)
 - [ ] train and test share NO identical rows (exact duplicates fail; images are compared by
       position only, `../visual-tasks.md` § Identical rows)
-- [ ] chat completion: the conversation rules in `chat-completion.md`; rows with parallel tool
-      calls need `synthgen.max_tool_calls_per_turn` of 2 or more
+- [ ] the conversation rules in `rows.md`; rows with parallel tool calls need
+      `synthgen.max_tool_calls_per_turn` of 2 or more
 - [ ] `visual_task` matches whether the rows carry images, and every image is a
       `data:image/...;base64` URI (`../visual-tasks.md` § Data format)
 - [ ] `traces.jsonl` parses in the configured `observation_format`

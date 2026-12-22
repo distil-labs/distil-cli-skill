@@ -21,13 +21,16 @@ user's answer.
 |---|---|
 | **The teacher** | the catalog's default large teacher (`references/model-catalog.md` § Defaults), or the one the user names. On this track the teacher writes the scenarios and plays the assistant in the simulated conversations that become training data. Optionally a stronger **test-scenario teacher** writes the generated test scenarios. With no scenarios from the user it is required: a model that writes both the test scenarios and the training conversations is tested on its own reading of the task |
 | **The user simulator** | the model that plays the user (`rollouts.user_model_name`). Use the agreed teacher, and write its name into the config: left out, the setting follows `base.teacher_model_name`, so every model evaluated as teacher would talk to a different simulated user and the scores could not be compared |
-| **The length cap of a conversation** | `rollouts.max_total_turns`: the most messages one conversation may have, counting user, assistant and tool messages. The default is 16. Take the longest usual conversation from the scope, count its messages with the tool calls and results, and add a third. A conversation that reaches the cap is scored as it stands, so a cap that is too low fails good conversations |
 | **The student, or a range of students** | the catalog's default student, with thinking on or off (`references/reasoning-models.md`). With a range, Phase 4 trains each student in iteration 1 and continues with the best. When RL is in the plan, do not choose a student that trains only with QLoRA (`references/model-catalog.md`): rollout RL refuses it |
-| **The metric** | `rollout-goal-reached`: the share of test scenarios in which the judge finds the goal reached, from 0 to 1 (`references/evaluation-metrics.md`). Use this score to compare and select models. Include a separate turn-by-turn student evaluation in the plan and budget only if there are test rows and a specific reason to check individual assistant turns. The metric, the judge model, the judge instructions, the user simulator and the length cap are fixed from here on, because a change makes every earlier score incomparable |
+| **The metric** | `rollout-goal-reached`: the share of test scenarios in which the judge finds the goal reached, from 0 to 1 (`references/evaluation-metrics.md`). Use this score to compare and select models. Include a separate turn-by-turn student evaluation in the plan and budget only if there are test rows and a specific reason to check individual assistant turns. The metric, the judge model, the judge instructions and the user simulator are fixed from here on, because a change makes every earlier score incomparable |
 | **RL** | whether the budget covers one rollout RL run after fine-tuning. RL starts from the best fine-tuned model and trains it on conversations it plays itself, scored by a reward judge. Plan it as an optional last step, run once, and only when fine-tuning stays below the target |
 | **The budget and the time** | a budget in US dollars for everything from here on, an iteration cap, and when the user needs the model. Price what you can with dry runs (`references/billing.md`): a rollout evaluation and a rollout simulation on a Dataset that holds `tools.py` and a few scenarios (the sanity-check Dataset below, or a small upload), and a training on any Dataset with train rows. What has no Dataset yet is an estimate, and RL can be priced only once train scenarios exist: say which numbers are estimates. Training cost and time grow with the train set, so estimate the later iterations too (`jobs/train-model.md` says how to estimate training time). A rollout evaluation is priced per test scenario and runs after every training, for the teacher, the base student and each trained model, so count the evaluations as well as the data and the training. Give the wall-clock time of one iteration (simulation, training, evaluation) next to its price. Say what you will ask of the user later, and when: approving any expansion of the test scenarios and agreeing them in Phase 3, and whether to serve the model in Phase 5. Between those points the work needs nothing from them. When the budget is over the balance from Phase 0, suggest a top-up on https://app.distillabs.ai/billing. Add up the jobs' times as if they run one after another, unless the account runs several jobs at once (`references/billing.md` § Several jobs at once) |
 | **The production baseline** | the production model, if there is one. It is scored on the test scenarios in Phase 3 and compared in Phase 5, and a student below it is not served |
 | **The review thresholds and run sizes** | suggested starting values below; agree the actual ones |
+
+**Conversation length.** The length cap of a played conversation, `base.max_assistant_turns`,
+is not an item to agree. Keep the value the Dataset has, and raise it only when the scope shows
+conversations with more assistant messages than it (`references/configuration.md` § base).
 
 | Threshold or size | Suggested |
 |---|---|
@@ -58,7 +61,7 @@ When the user has provided test scenarios:
    `init_state` of `tools.py` on each one's `initial_state` in plain Python. The platform does
    not make this check for scenarios you upload.
 2. Upload a Dataset with the first Dataset's files, the draft job description, the config with
-   the agreed models and length cap, `tools.py` with its `tools_data/`, and the scenarios as `test_rollout_specs.jsonl`
+   the agreed models, `tools.py` with its `tools_data/`, and the scenarios as `test_rollout_specs.jsonl`
    (`jobs/create-dataset.md`).
 3. Run one rollout teacher evaluation on it (`jobs/teacher-evaluation.md` § Rollout evaluation).
 
@@ -91,15 +94,14 @@ word. Rules the user adds or clarifies go into the data-making settings instead 
 ## Exit
 
 The user agrees the job description. Once agreed, the job description is not changed, and
-neither are the judge instructions in it, the judge model, the user simulator, the length cap,
+neither are the judge instructions in it, the judge model, the user simulator,
 the turn retries (`rollouts.max_turn_retries`) and `tools.py` with its `tools_data/`.
 
 Create the **root Dataset** as one upload (`jobs/create-dataset.md`) that holds:
 
 - the agreed job description;
 - the agreed config, with these settings written out so that no later run changes them by
-  accident: `evaluation.llm_as_a_judge_model_name`, `rollouts.user_model_name` and
-  `rollouts.max_total_turns`;
+  accident: `evaluation.llm_as_a_judge_model_name` and `rollouts.user_model_name`;
 - `tools.py`, and `tools_data/` when it has data files;
 - the data the first Dataset held;
 - the user's scenarios as `test_rollout_specs.jsonl`, written from the agreed task description,

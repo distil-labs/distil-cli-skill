@@ -4,8 +4,7 @@ Everything about per-row system prompts. By default a model has one system promp
 the job description and used in every training row, evaluation row and request. One config
 key changes that: `base.variable_system_prompt` (default `false`). With it on, every row keeps
 its own system message, synthetic data generation writes a different system message for every
-example, and the trained model follows the system message each request sends. It is allowed for
-every task type.
+example, and the trained model follows the system message each request sends.
 
 ## When to propose it
 
@@ -18,13 +17,8 @@ every task type.
 
 ## The fixed system prompt
 
-With the flag off, every row and request uses the job description's system prompt:
-
-| Task | System prompt |
-|---|---|
-| `question-answering`, `chat-completion` | `task_description` |
-
-With the flag on, a row without a system message gets this same prompt.
+With the flag off, every row and request uses the job description's `task_description` as the
+system prompt. With the flag on, a row without a system message gets this same prompt.
 
 ## Where to set it
 
@@ -50,7 +44,7 @@ decides.
   ```
 - Rows without one are allowed and get the fixed prompt.
 - Later system messages are rejected unless `base.flexible_conversation_structure` is on
-  (chat completion only; `data-preparation/chat-completion.md` § Flexible conversation structure).
+  (`data-preparation/rows.md` § Flexible conversation structure).
 - Test rows carry the system messages the application will send, so the test set measures
   whether the model follows them.
 - Traces in `openai_messages` format keep the system message they were recorded with.

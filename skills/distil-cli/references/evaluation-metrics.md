@@ -1,32 +1,29 @@
 # Evaluation Metrics
 
-Metrics per task, the primary metric, and the reference points that scores are read against.
+The metrics, the primary metric, and the reference points that scores are read against.
 The aggregated scores are the `*_performance` object that a `metrics` command returns; the
 per-example predictions are a separate download (`execution/cli.md` § Fetch metrics).
 
-## Metrics by task
+## Turn-by-turn metrics
 
-| Suite | Tasks | Metric keys |
-|---|---|---|
-| QA | `question-answering` | `rouge`, `binary`, `llm-as-a-judge`, `llm-as-a-judge-reference-free` |
-| Conversation | `chat-completion` | `rouge`, `tool_call_equivalence`, `binary_tool_call`, `staged_tool_call`, `llm-as-a-judge`, `llm-as-a-judge-reference-free` |
+Every teacher evaluation and student evaluation on test rows reports the same keys: `rouge`,
+`tool_call_equivalence`, `binary_tool_call`, `staged_tool_call`, `llm-as-a-judge` and
+`llm-as-a-judge-reference-free`.
 
 All 0-1:
 
 - `llm-as-a-judge`: LLM verdict (good=1, bad=0, or a graded score from 0 to 1) on whether the prediction matches the
-  reference. The judge sees the full prefix (system message, question and context). Unparseable verdicts
+  reference. The judge sees the full prefix (the system message and the conversation up to that turn). Unparseable verdicts
   count as bad (0).
 - `llm-as-a-judge-reference-free`: LLM verdict (good=1, bad=0, or a graded score from 0 to 1) on whether the prediction solves
   the problem, from the full prefix and the prediction alone. The judge never sees the
   reference, so a wrong reference does not lower the score. It is the default primary metric
-  (§ Primary metric per task). Read it next to `llm-as-a-judge`: a
+  (§ Primary metric). Read it next to `llm-as-a-judge`: a
   prediction marked bad against the reference but good without it points at the reference row,
   not the model. Unparseable verdicts count as bad (0).
 - Both judge metrics give a pass/fail verdict by default, and the metric is the fraction marked
   good. When `llm_as_a_judge_instructions` ask for a number from 0 to 1, the metric is the mean
   graded score (`job-description.md` § Judge score modes).
-- `binary`: exact string equality, ignoring differences in whitespace. The faithful measure for a label or a
-  set (§ Primary metric per task); for free text, an extra check only.
 - `rouge`: text overlap, a secondary signal.
 - `tool_call_equivalence`: exact match, except an argument set to its schema default equals
   omitting it. Defaults come from the row's own `tools` when it has them, else the job
@@ -35,10 +32,11 @@ All 0-1:
 - `staged_tool_call`: 0.25 per stage, one call each side → name matches → argument keys
   match → arguments match. 0.5 means right tool, wrong arguments.
 
-Conversation suite specifics: a predicted turn can carry text, tool calls, or both. Parallel
+A predicted turn can carry text, tool calls, or both. Parallel
 calls are compared positionally (right calls, wrong order = 0), and extra or missing parallel
 calls are penalised. A turn with no calls on either side scores 1 on the tool metrics, so they
-stay meaningful for tool-free rows; the judge metrics carry the text signal.
+stay meaningful for rows without calls; the judge metrics carry the text signal. For a job
+description without tools the three tool metrics are 1 on every row and say nothing.
 
 ## Rollout evaluations
 
@@ -62,37 +60,39 @@ one metric:
   left out (`rollout-specs.md` § What a played scenario returns). There are no reference
   answers.
 
-The metrics by task above do not apply to it. When a project scores models on test scenarios,
+The turn-by-turn metrics above do not apply to it. When a project scores models on test scenarios,
 `rollout-goal-reached` is the primary metric. A separate turn-by-turn student evaluation
 can provide a second signal. Everything in § Verdicts applies with one difference in the noise: every
 evaluation plays each scenario again with a new simulated user, so two evaluations of the same
 model differ more than two turn-by-turn evaluations do. Two scores compare only when they were
 measured with the same judge, the same user simulator (`rollouts.user_model_name`) and the same
-length cap (`rollouts.max_total_turns`).
+length cap (`base.max_assistant_turns`).
 
-## Primary metric per task
+## Primary metric
 
-The default primary metric, for every task, is `llm-as-a-judge-reference-free` with a strong
+The default primary metric is `llm-as-a-judge-reference-free` with a strong
 judge model (`evaluation.llm_as_a_judge_model_name`) and a rubric (`llm_as_a_judge_instructions`
 in the job description, `job-description.md` § What each field feeds). The judge model and
-the rubric are agreed with the user at the start of the project and never changed afterwards: a
+the rubric are agreed with the user in Phase 2 and never changed afterwards: a
 different judge or rubric makes every earlier score incomparable. It needs no reference answer,
 so it works when the teacher wrote the test set's answers.
 
 Two alternatives, each chosen with the user:
 
-- **`binary`** exact match, where exact string equality is the faithful measure: a label
-  (`data-preparation/question-answering.md` § Classifying with question-answering) or a set.
-  There is then no judge to agree. Never for free text or code, where correct answers differ in
-  form.
+- **A deterministic measure computed from the predictions file**, where one is the faithful
+  measure: exact string equality for a label (`data-preparation/rows.md` § Labels from a fixed
+  set) or a set. No metric key reports equality of the answer text, so a scorer you write, or
+  the user's when they have one, computes it, and the judge stays as a second signal. When the
+  answer is a tool call, `tool_call_equivalence` is that measure, and the platform reports it.
+  Never for free text or code, where correct answers differ in form.
 - **`llm-as-a-judge`** (reference-based), when the user's gold labels are the reference and the
-  user prefers it.
+  user prefers it. It is the judge metric to read for a label from a fixed set.
 
 Every score in § Verdicts (teacher, base, student, production model, `closed`) is the agreed key.
 
 ## Verdicts
 
-Judge results on the primary metric (§ Primary metric per task) against reference points,
+Judge results on the primary metric (§ Primary metric) against reference points,
 never as absolute numbers: 0.72 is a good result against a teacher at 0.75 and a poor one
 against a teacher at 1.00. This section defines the reference points; what to do next is
 decided by the workflow.

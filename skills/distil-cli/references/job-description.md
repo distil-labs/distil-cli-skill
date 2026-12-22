@@ -3,20 +3,7 @@
 `job_description.json` defines the task for the teacher, synthgen, and the judge. Unknown
 fields are rejected at validation.
 
-## Fields by task type
-
-**Question answering** (`question-answering`):
-
-```json
-{
-  "task_description": "...",
-  "llm_as_a_judge_instructions": "...",
-  "synthetic_data_generation_instructions": "...",
-  "trace_processing_instructions": "..."
-}
-```
-
-**Conversation** (`chat-completion`):
+## Fields
 
 ```json
 {
@@ -29,17 +16,17 @@ fields are rejected at validation.
 }
 ```
 
-`tools` is the OpenAI function-calling spec, with unique names. `chat-completion` may omit the field (or pass null or `[]`) for a
-tool-free conversational model. Parameter schemas can declare `default` values. Extra JSON
+`tools` is the OpenAI function-calling spec, with unique names. Omit the field (or pass null or
+`[]`) for a model that does not call tools. Parameter schemas can declare `default` values. Extra JSON
 Schema keys such as `$defs` and `$ref` are kept (a `$ref` must resolve within the tool's schema),
 a tool without `parameters` takes no arguments, and a parameter schema that is not valid JSON
 Schema fails validation with an error naming the tool. Rows and traces can carry their own
 `tools` list; every call must still name a tool declared here and use only argument names it
 declares (unless it sets `additionalProperties: true`).
 `tool_call_equivalence` treats an argument at its default as equal to omitting it. Data rules
-for tools: `data-preparation/chat-completion.md`.
+for tools: `data-preparation/rows.md`.
 
-Every field except `task_description` (and `tools` where shown) is optional. There is no
+Every field except `task_description` is optional. There is no
 system-prompt field: `task_description` is rendered into the system prompt the model trains and
 serves with, so write it as one. With `base.variable_system_prompt` on, each row carries its own
 system prompt instead (`variable-system-prompts.md`).
@@ -60,13 +47,12 @@ system prompt instead (`variable-system-prompts.md`).
   application's system prompt has in common (`variable-system-prompts.md` § What `task_description`
   becomes).
 - `tools`: defines the call space. Its descriptions directly shape generated data.
-- `synthetic_data_generation_instructions` (all task types): extra guidance injected into every
+- `synthetic_data_generation_instructions`: extra guidance injected into every
   synthetic-data-generation prompt. Use it to describe the generated inputs: formats, domains,
   variation, noise. For a reasoning student, also `reasoning-models.md`.
-- `llm_as_a_judge_instructions` (all task types): the judge rubric, agreed with the user at the
-  start of the project together with the judge model (`evaluation-metrics.md` § Primary metric per
-  task). The judge reads it when scoring a prediction for evaluation
-  (`evaluation-metrics.md` § Metrics by task).
+- `llm_as_a_judge_instructions`: the judge rubric, agreed with the user in Phase 2
+  together with the judge model (`evaluation-metrics.md` § Primary metric). The judge reads it when scoring a prediction for evaluation
+  (`evaluation-metrics.md` § Turn-by-turn metrics).
   State the criteria: what a correct answer must contain, what to ignore (order, whitespace,
   paraphrasing), including format rules (for example, no code fences). Vague criteria make every
   downstream verdict noisy. Once agreed, it is not changed, and neither is the judge model: a
@@ -81,7 +67,7 @@ system prompt instead (`variable-system-prompts.md`).
   scenario alone needs goes into that scenario's evaluation criteria (`rollout-specs.md`
   § Evaluation criteria). The reward judge of rollout RL does not read this field
   (`configuration.md` § rollout_rl).
-- `trace_processing_instructions` (optional, all task types): task-specific guidance appended
+- `trace_processing_instructions` (optional): task-specific guidance appended
   to the relabelling rewrite and fix instructions only, and unused outside relabelling. Use it when the edits must respect something unusual about the traces, for
   example "this is a live phone call; preserve the caller's interruptions and any cut-off
   utterances verbatim". Leave it out when no special handling is needed.

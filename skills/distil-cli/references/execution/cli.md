@@ -188,7 +188,7 @@ distil dataset create --config input/config.yaml \
 
 `dataset create` validates the bundle before creating anything: the files are parsed exactly
 as the jobs will parse them, and an invalid bundle exits 1 with the reason on stderr and
-creates nothing (a file missing from the directory is caught locally; an unsupported task or a
+creates nothing (a file missing from the directory is caught locally; an invalid config or a
 row in the wrong shape comes back from the platform with the row named).
 
 ## Submitting jobs
@@ -246,10 +246,10 @@ The config of a Dataset written by an expand is fully expanded: every default wr
 sorted, comments dropped. A Dataset from `dataset create --data` returns its config as uploaded;
 one from `dataset create-from-traces` returns it normalised (comments dropped).
 
-A config with a complete `base` but no `synthgen` or `tuning` section is accepted, and those
+A config with a `base` section but no `synthgen` or `tuning` section is accepted, and those
 sections take their defaults with no error: against a parent with `train_generation_target: 512`
 and a list of `mutators`, a base-only override runs with `train_generation_target: 1000` and
-no mutators. A config missing `base.task` is refused with `Invalid config: ... base.task Field
+no mutators. A config without a `base` section is refused with `Invalid config: ... base Field
 required`.
 
 To check what a submission ran with, read the new Dataset's config back and compare:
@@ -474,7 +474,7 @@ added; to see only the new rows, download the parent too and diff.
 
 ```bash
 distil teacher-evaluation metrics --output json <teacher-evaluation-id> | jq .teacher_performance
-# {"rouge": 1, "binary": 0.82, "llm-as-a-judge": 1, "llm-as-a-judge-reference-free": 1}
+# {"rouge": 0.91, "tool_call_equivalence": 1, "binary_tool_call": 1, "staged_tool_call": 1, "llm-as-a-judge": 0.82, "llm-as-a-judge-reference-free": 0.86}
 
 distil student-evaluation metrics --output json <student-evaluation-id> | jq .student_performance
 
@@ -488,7 +488,7 @@ give the path with `--file-name`.
 
 Without `--output json`, `metrics` prints every metric, `llm-as-a-judge-reference-free`
 included. The `*_performance` object maps
-metric name to score (`../evaluation-metrics.md` § Metrics by task). A metric the run did not compute is `null`
+metric name to score (`../evaluation-metrics.md` § Turn-by-turn metrics). A metric the run did not compute is `null`
 rather than absent, so filter nulls before averaging.
 
 Two things about a predictions file:

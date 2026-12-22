@@ -12,7 +12,7 @@ data.
   Dataset's `tools.py`, and the judge decides whether the conversation reached its goal. It is
   the student's counterpart of a rollout teacher evaluation (`teacher-evaluation.md` § Rollout
   evaluation), and the two scores compare directly when they are run on the same Dataset with
-  the same user simulator, length cap and judge (`../references/configuration.md` § rollouts).
+  the same user simulator, length cap and judge (`../references/configuration.md`).
 
 On the rollout track, run `rollouts` by default. A separate `turn-by-turn` evaluation is
 optional when you need to check an individual assistant turn. Pass `--evaluation-type` explicitly.
@@ -96,7 +96,7 @@ distil student-evaluation download-predictions --file-name <run-dir>/output/pred
 
 - **The score.** `student_performance` maps metric names to scores from 0 to 1. A metric the
   run did not compute is `null`. Read the project's primary metric from the run log header
-  (`../references/evaluation-metrics.md` § Primary metric per task), or run the project's own
+  (`../references/evaluation-metrics.md` § Primary metric), or run the project's own
   scorer on the predictions file when the metric is the user's.
 - **The predictions.** One line per assistant turn of a test row, with `prompt` (the row's
   messages up to that turn), `completion` (the reference), `prediction` and that turn's

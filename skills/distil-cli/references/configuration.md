@@ -1,15 +1,15 @@
 # Configuration
 
 `config.yaml` has seven sections: `base`, `tuning`, `rollouts`, `rollout_rl`, `evaluation`,
-`synthgen`, `trace_processing`. Only `base.task` is required; every other parameter has a default. Always
-set `task`, `student_model_name` and `teacher_model_name`.
+`synthgen`, `trace_processing`. The `base` section is required; every parameter has a default. Always
+set `student_model_name` and `teacher_model_name`.
 
 ## base
 
 | Parameter | Default | Notes |
 |---|---|---|
-| `task` | required | The task the student solves: `question-answering` or `chat-completion`. See `task-types.md` |
-| `visual_task` | `false` | The task inputs carry images, as `data:image/...;base64` URIs. Question answering only; every model must be vision-capable. Image traces use the `openai_messages_with_images` observation format. Synthetic data generation and rollout RL are unavailable for vision tasks. See `visual-tasks.md` |
+| `max_assistant_turns` | `64` | The most assistant messages a conversation is meant to have; each one is one model call. Synthetic generation, relabelling, row validation and the jobs that play conversations read it. `1` is exact: one model call per conversation, and a row with more fails validation. A larger value is a soft limit: generation and relabelling are told to write at most that many (a longer trace is still relabelled), validation does not count, and a played conversation ends after the assistant turn that reaches it. `null` means no limit. Take it from the data, and change it in a later Dataset's config when the data changes. `data-preparation/rows.md` § Conversation length |
+| `visual_task` | `false` | The task inputs carry images, as `data:image/...;base64` URIs. Requires `max_assistant_turns: 1` and a job description without tools; every model must be vision-capable. Image traces use the `openai_messages_with_images` observation format. Synthetic data generation and rollout RL are unavailable for vision tasks. See `visual-tasks.md` |
 | `enable_thinking` | `false` | The student is trained, evaluated and served with its chat template's thinking mode on. Synthetic data generation then writes the reasoning: the teacher produces it with each assistant message it generates. Uploaded rows keep the reasoning they carry. Reasoning students only. See `reasoning-models.md` |
 | `variable_system_prompt` | `false` | `false`: every example is trained, evaluated and served with the `task_description` as its system message, which replaces a system message found in a row or trace. `true`: every row and relabeled trace keeps its own system message (a row without one gets the `task_description`), and the served model reads the system message each request sends. See `variable-system-prompts.md` |
 | `student_model_name` | `Llama-3.2-1B-Instruct` | The base model that is fine-tuned into your student. See `model-catalog.md` |
@@ -17,7 +17,7 @@ set `task`, `student_model_name` and `teacher_model_name`.
 | `random_seed` | `123` | Seed for random sampling across the pipeline, mutators included |
 | `llm_num_parallel_requests` | `4` | Maximum number of LLM requests sent in parallel, across the teacher, synthetic generation, relabelling and the judge. Raising it (for example to `16`) makes the jobs that call LLMs faster without changing what they return. `1` turns parallelism off |
 | `should_expand_dataset` | `"auto"` | Whether a conversation becomes one example per assistant turn: `true`, `false` or `auto`. § Conversation expansion |
-| `flexible_conversation_structure` | `false` | Chat completion only; requires `variable_system_prompt: true`. Rows may hold later system messages, an assistant greeting first and consecutive turns of one role, and the generation and relabelling prompts tell the teacher these shapes are valid. `data-preparation/chat-completion.md` § Flexible conversation structure |
+| `flexible_conversation_structure` | `false` | Requires `variable_system_prompt: true`. Rows may hold later system messages, an assistant greeting first and consecutive turns of one role, and the generation and relabelling prompts tell the teacher these shapes are valid. `data-preparation/rows.md` § Flexible conversation structure |
 
 ## tuning
 
@@ -52,8 +52,10 @@ rollout teacher evaluation, rollout student evaluation and rollout RL. The setti
 validating scenarios apply to rollout simulation only. A run adds about
 `synthgen.<split>_generation_target` conversations: it works in whole batches, so it can add up
 to one batch more. `base.llm_num_parallel_requests` is how many conversations rollout simulation
-and the rollout evaluations play at one time; rollout RL has `rollout_rl.max_concurrent_rollouts`. `user_model_name`, `max_total_turns` and `max_turn_retries` change what every
-evaluation measures, so a project sets them once and keeps them. This skill covers the default
+and the rollout evaluations play at one time; rollout RL has `rollout_rl.max_concurrent_rollouts`. `user_model_name` and `max_turn_retries` change what every
+evaluation measures, so a project sets them once and keeps them.
+`base.max_assistant_turns`, the length cap of a played conversation (§ base), changes it too:
+a later Dataset can carry another value, and the reference points are then measured again. This skill covers the default
 value of `rollouts.harness` only.
 
 | Parameter | Default | Notes |
@@ -65,7 +67,6 @@ value of `rollouts.harness` only.
 | `specs_per_call` | `1` | Scenarios asked for per call of the scenario writer. A reply that does not parse loses all of them |
 | `spec_validation_instructions` | `null` | Instructions for an LLM validator of each generated scenario. `null` turns it off; an empty string is invalid. The validator reads the scenario and the assistant's system prompt, not the tool definitions or `tools.py`, and keeps a scenario only on a clear pass |
 | `spec_validation_model_name` | inherits `evaluation.llm_as_a_judge_model_name` | The model of that validator |
-| `max_total_turns` | `16` | Cap on the messages of one conversation: user, assistant and tool messages together. At least 2 |
 | `max_turn_retries` | `2` | How often a user or assistant turn that errors, is cut off or is empty is sampled again |
 | `sandbox.start_timeout_s` | `30` | Seconds the worker that runs `tools.py` may take to start. At most 120 |
 | `sandbox.max_call_retries` | `2` | How often a tool call that was lost (a timeout or a crash) is run again. At most 5. The other limits of `tools.py` are fixed (`tools-py-contract.md` § Limits) |
@@ -115,10 +116,10 @@ ones in `tuning`. The conversations it plays follow § rollouts.
 | `validation_instructions` | `null` | Instructions for an LLM validator of synthetic examples. The evaluation judge (by default the teacher) checks each complete example, system prompt included, against these instructions and the job description, after the structural and diversity checks. Rejected examples and invalid judge replies are dropped. `null` turns it off and makes no validation LLM calls. § LLM validation |
 | `teacher_temperature` | `0.7` | Sampling temperature of the teacher, from 0.5 to 0.7: higher gives more varied output. A value outside that range fails config load |
 | `teacher_max_tokens` | `32000` | Maximum tokens in one teacher response. Kept well below typical context limits, so the reserved output does not crowd out large (for example multi-image) prompts |
-| `output_is_json` | `false` | Question answering only: only synthetic rows whose output is valid JSON are generated. Answers in uploaded data must also be valid JSON. Teacher evaluation and student evaluation also request JSON mode from the model (`response_format` of type `json_object`) |
+| `output_is_json` | `false` | Requires a job description without tools: only synthetic rows whose output is valid JSON are generated. Answers in uploaded data must also be valid JSON. Teacher evaluation and student evaluation also request JSON mode from the model (`response_format` of type `json_object`) |
 | `mutators` | `[]` | Mutators applied during synthetic generation, one per dimension to vary. `mutators.md` |
 | `mutator_update_frequency` | `2` | Generation batches between two runs of the topic classifier, for every adaptive mutator. The batches in between are not classified; their counts are estimated from the classified ones. Classifying costs teacher calls, so a higher number is cheaper and coarser. `mutators.md` § Adaptive mutators |
-| `max_tool_calls_per_turn` | `null` (1 with tools declared, 0 without) | Chat completion only: the most tool calls one assistant message may contain. `unlimited` allows any number of parallel calls; `0` disallows tool calls. A job description without tools needs `0` or `null`; `question-answering` rejects any value above `0`. `data-preparation/chat-completion.md` § Tool calls per turn |
+| `max_tool_calls_per_turn` | `null` (1 with tools declared, 0 without) | The most tool calls one assistant message may contain. `unlimited` allows any number of parallel calls; `0` disallows tool calls. A job description without tools needs `0` or `null`. `data-preparation/rows.md` § Tool calls per turn |
 
 ### LLM validation
 
@@ -157,7 +158,7 @@ when a dataset is created from traces.
 | `min_coherence_score` | `3` | Minimum coherence score, 1-5, for a trace to pass. A lower value lets more corrupted traces through for committee repair |
 | `num_train_relabelled` | `200` | Traces one `relabel-traces-train` run turns into train rows. The dataset must hold at least this many distinct traces or the job refuses to run; fewer rows can come out, because relabeling drops some traces. The used traces leave the dataset |
 | `num_test_relabelled` | `200` | The same for `relabel-traces-test` and the test split |
-| `observation_format` | `openai_messages` | Format of the traces in `traces.jsonl`. `openai_messages`: objects with a `messages` array of chat completion messages. `langfuse`: Langfuse observation objects (`id`, `input`, `output`). See `data-preparation/traces.md` |
+| `observation_format` | `openai_messages` | Format of the traces in `traces.jsonl`. `openai_messages`: objects with a `messages` array in the chat completions format. `langfuse`: Langfuse observation objects (`id`, `input`, `output`). See `data-preparation/traces.md` |
 | `remove_system_prompt_from_traces` | `true` | Deprecated, no effect. `base.variable_system_prompt` decides whether traces keep their system message |
 | `compress_job_description` | `false` | The teacher compresses the job description before relevance filtering. For a `task_description` so long it would overwhelm the filtering LLM |
 | `teacher_model_name` | inherits `base.teacher_model_name` | Filters the traces and picks the best committee answer |
@@ -170,14 +171,15 @@ These fail at config load.
 
 - `synthgen.teacher_temperature` must be in [0.5, 0.7], whatever the teacher.
 - `base.enable_thinking: true` requires a reasoning student (`reasoning-models.md`).
-- `visual_task: true` requires a vision-capable model in every teacher and judge role, and a
-  vision-capable student. See `model-catalog.md`.
-- Chat completion with tools declared restricts the student
+- `visual_task: true` requires `base.max_assistant_turns: 1`, a job description without tools,
+  a vision-capable model in every teacher and judge role, and a vision-capable student. See
+  `model-catalog.md`.
+- `synthgen.output_is_json: true` requires a job description without tools.
+- A job description with tools restricts the student
   (`model-catalog.md` § Tool-calling compatibility).
 - `synthgen.max_tool_calls_per_turn` must match whether the job description declares tools
-  (`data-preparation/chat-completion.md` § Tool calls per turn), and must be unset or `0` for
-  `question-answering`.
-- `base.flexible_conversation_structure: true` requires `base.task: chat-completion` and
+  (`data-preparation/rows.md` § Tool calls per turn).
+- `base.flexible_conversation_structure: true` requires
   `base.variable_system_prompt: true`, and is rejected for base Qwen3.5, Qwen3.6 and Qwen3.8
   students and for Gemma 3 (their chat templates reject a system message that is not first). The
   three `-flexible-chat-template` Qwen variants (`Qwen3.5-4B-flexible-chat-template`,
@@ -209,9 +211,9 @@ turn. It applies to training and evaluation.
 
 | Value | Effect |
 |---|---|
-| `auto` (default) | Expands multi-turn tasks, unless at least half of the examples share history prefixes with other examples (data that is already split per turn) |
+| `auto` (default) | Expands multi-turn conversations, unless at least half of the examples share history prefixes with other examples (data that is already split per turn) |
 | `false` | Each supplied row stays one example, with only its final assistant turn as the target; earlier assistant turns are history. Evaluation scores each test row's final turn only. Use it for pre-split rows whose final responses were selected or rewritten |
-| `true` | Expands every conversation, pre-split data included. Valid only for chat completion |
+| `true` | Expands every conversation, pre-split data included |
 
 ## Deprecated keys
 
@@ -219,6 +221,8 @@ These keys are not part of the config. Each one has a replacement or no equivale
 
 | Deprecated key | Use instead |
 |---|---|
+| `base.task` | none. For a model that answers once per input, set `base.max_assistant_turns: 1` |
+| `rollouts.max_total_turns` | `base.max_assistant_turns`, which counts assistant messages only |
 | `synthgen.generation_target` | `synthgen.train_generation_target` |
 | `trace_processing.num_traces_as_training_base` | `trace_processing.num_train_relabelled` |
 | `traces_to_test_set.num_traces_to_relabel` | `trace_processing.num_test_relabelled` |

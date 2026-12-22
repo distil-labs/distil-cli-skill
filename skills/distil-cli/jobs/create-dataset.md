@@ -17,16 +17,16 @@ that begins here (`../references/platform.md` § Entities and jobs).
 
 | Setting | File | What it changes |
 |---|---|---|
-| `base.task` | `config.yaml` | The task type, required (`../references/task-types.md`). A config without it is refused |
+| `base.max_assistant_turns` | `config.yaml` | The most assistant messages a conversation is meant to have. Keep the default (64), or set `1` when every conversation has one assistant message (with no data: when the user describes a model that answers once per input). `../references/data-preparation/rows.md` § Conversation length |
 | `base.teacher_model_name` | `config.yaml` | The teacher every later expand and evaluation inherits. Set it explicitly: the library default is not the catalog's default teacher (`../references/model-catalog.md` § Defaults) |
 | `base.student_model_name` | `config.yaml` | The student training inherits. Set it explicitly for the same reason |
-| `evaluation.llm_as_a_judge_model_name` | `config.yaml` | The judge for every later score. Set it here and never change it |
+| `evaluation.llm_as_a_judge_model_name` | `config.yaml` | The judge for every later score. The root Dataset carries the agreed judge; scores from different judges do not compare |
 | `base.llm_num_parallel_requests` | `config.yaml` | Parallel LLM calls in later jobs (16 is a good value); speed only |
 | `trace_processing.observation_format` | `config.yaml` | The shape of `traces.jsonl`: `langfuse` for a traces object from an endpoint, `openai_messages` for a converted trace file (`../references/data-preparation/traces.md`) |
 | `task_description`, `llm_as_a_judge_instructions` and the other fields | `job_description.json` | What a correct answer is, and what the judge accepts (`../references/job-description.md`) |
 
-A draft config and job description are enough for a first Dataset: the task type, the user's
-description of the task, and the defaults above. A later Dataset (the root Dataset, for example)
+A draft config and job description are enough for a first Dataset: the user's description of
+the task, the tools when the model calls any, and the defaults above. A later Dataset (the root Dataset, for example)
 carries the agreed values. Every other parameter: `../references/configuration.md`.
 
 ## Working directory
@@ -46,9 +46,8 @@ with `create-from-traces`, and `run.md` holds the traces object id too.
 
 ## Step 1: Prepare the input
 
-**From files.** Build the directory per `../references/data-preparation/overview.md` and the file
-for the task type (`../references/data-preparation/question-answering.md`,
-`../references/data-preparation/chat-completion.md`). Converting the user's files into this
+**From files.** Build the directory per `../references/data-preparation/overview.md` and
+`../references/data-preparation/rows.md`. Converting the user's files into this
 format includes removing fields that leak the answer. The same upload carries rows that were
 downloaded and filtered or fixed locally (SKILL.md § Rules); record the script and the counts in
 the run log. A missing data file is stored as an empty split; what each job does with an
@@ -116,7 +115,7 @@ distil dataset create-from-traces --config dataset-uploads/<name>/config.yaml \
 ```
 
 `dataset create` validates the bundle before creating anything: an invalid bundle exits 1 with
-the reason (a missing file is caught locally; an unsupported task or a row in the wrong shape
+the reason (a missing file is caught locally; an invalid config or a row in the wrong shape
 comes back from the platform with the row named). `traces upload` checks only that the file is
 there: a malformed trace fails the first expand that reads it, and its log names the cause.
 

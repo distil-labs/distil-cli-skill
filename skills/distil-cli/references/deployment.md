@@ -37,11 +37,11 @@ setup:
   `response_format={"type": "json_object"}`, as in the platform's own evaluation. Without it
   the model sometimes writes malformed JSON (a repeated key, a broken string) that a parser
   rejects.
-- Chat completion models with tools call with `tools=TOOLS, tool_choice="auto"`, so the model
+- For a model with tools, the client calls with `tools=TOOLS, tool_choice="auto"`, so the model
   decides whether to call. `invoke` returns the whole assistant message, content and tool calls
   included.
 - The client sends one request per call and does not run the agentic loop: for
-  a chat completion model trained on tool results, the caller executes the calls, appends the assistant message plus
+  a model trained on tool results, the caller executes the calls, appends the assistant message plus
   one `{"role": "tool", "tool_call_id": ..., "content": ...}` per call, and invokes again.
 
 `model_client.py` is a reference, not a fixed tool: it is a standard OpenAI client in a few lines

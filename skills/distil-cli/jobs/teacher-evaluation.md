@@ -54,7 +54,7 @@ A rollout evaluation follows the steps below, with `--evaluation-type rollouts` 
 - **The settings.** The simulated user is `rollouts.user_model_name`, which follows
   `base.teacher_model_name` when the config does not name it. To compare several models, the
   config must name the user simulator, so that all of them talk to the same one. The length cap
-  is `rollouts.max_total_turns` (`../references/configuration.md` § rollouts).
+  is `base.max_assistant_turns` (`../references/configuration.md` § base).
 - **The price.** It is priced per test scenario under `rollout_eval_tokens`, so its dry run gives
   a different price from a turn-by-turn one.
 - **The score.** Its `teacher_performance` holds one score, `rollout-goal-reached` (0 to 1),
@@ -148,7 +148,7 @@ distil teacher-evaluation logs --output json <id> | jq -r .logs > teacher-evalua
 
 **The score.** `teacher_performance` maps each metric name to a score from 0 to 1. Read the
 project's primary metric from the run log header (`../references/evaluation-metrics.md`
-§ Primary metric per task), or, when the project's metric is the user's own scorer, run it on the
+§ Primary metric), or, when the project's metric is the user's own scorer, run it on the
 predictions file. A metric the run did not compute is `null`, not absent. Record the
 score in `run.md`, the run log's lineage row, and the reference points the calling phase uses.
 
@@ -164,7 +164,7 @@ report it to the calling phase before any score is used. Once agreed, the judge 
 not changed, so a fix is the user's decision.
 
 **Reference-based metrics and self-labelled test sets.** When the evaluated model also wrote the
-test set's answers (by relabelling or generation), `llm-as-a-judge`, `binary` and `rouge` score it
+test set's answers (by relabelling or generation), `llm-as-a-judge`, `rouge` and the tool-call metrics score it
 against its own answers and flatter it; `llm-as-a-judge-reference-free` does not have that bias.
 A prediction marked bad against the reference but good without it points at the reference row,
-not the model (`../references/evaluation-metrics.md` § Metrics by task).
+not the model (`../references/evaluation-metrics.md` § Turn-by-turn metrics).

@@ -107,9 +107,10 @@ the simulated user, and the teacher as the assistant.
   policy, claimed an action it did not make, or the user accepted a wrong answer. The teacher's
   turns are what the student learns, so a conversation in which the teacher is wrong must not
   become train rows.
-- **`rollouts.max_total_turns`**, the most messages one conversation may have, is agreed in
-  Phase 2 and also applies to every evaluation. Do not change it for a data run. Conversations
-  that reach it are dropped from a simulation run.
+- **`base.max_assistant_turns`**, the number of assistant messages after which a conversation
+  ends, also applies to every evaluation, so do not change it for a single data run.
+  Conversations that end with `max_turns` are dropped from a simulation run (at `1` a
+  conversation ends as `complete` after the one answer and is kept).
 
 **The test split.** On the rollout track the test set is the scenarios, and the teacher's
 conversations on them are only the second signal. A run keeps a scenario only when the
@@ -210,7 +211,7 @@ review shows what the change did.
 | scenarios with goals the tools cannot reach, or records that contradict the story | `rollouts.spec_generation_additional_instructions`: name what the tools can do and what the records must contain; `rollouts.spec_validation_instructions` to reject the rest |
 | the scenarios are all alike | mutators over the kind of conversation and the user's behaviour |
 | the assistant breaks a policy or claims an action it did not make | `synthgen.validation_instructions` to reject those conversations; when it happens often, a stronger teacher |
-| many conversations dropped at the length cap | fix a user who never finishes (`rollouts.general_user_simulator_instructions`). The cap itself is agreed and applies to every evaluation: raising it is a change for the user, and the reference scores of Phase 3 are measured again after it |
+| many conversations dropped at the length cap | fix a user who never finishes (`rollouts.general_user_simulator_instructions`). When the conversations are sound and only longer than the cap, raise `base.max_assistant_turns` in the next Dataset's config. It applies to every evaluation too, so measure the reference scores of Phase 3 again after it |
 | tools return errors production would not | a `tools.py` problem or a scenario's `initial_state`: bring a `tools.py` change to the user, because it is agreed |
 | the error rate stays above the threshold after the settings are settled | a stronger teacher for this split (§ A stronger teacher, below) |
 

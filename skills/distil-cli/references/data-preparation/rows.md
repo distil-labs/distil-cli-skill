@@ -1,12 +1,13 @@
-# Data Preparation: Chat Completion
+# Data Preparation: Rows
 
-Task value: `chat-completion`. It covers a tool-free chat model, a model whose calls your code
-runs without feeding results back, and an agent loop that reads tool results. A config with
-`chat-completion-agentic` is rejected: change `base.task` to `chat-completion`, nothing else.
+Train and test rows are whole conversations in one `messages` array. The same format covers a
+model that answers once per input, a chat model without tools, a model whose calls your code
+runs without feeding results back, and an agent loop that reads tool results. A model calls
+tools when `job_description.json` declares them (§ Tools).
 
-Rows are whole conversations in one `messages` array. They must start with a user message and
-end with an assistant message (§ Flexible conversation structure relaxes this). Assistant turns carry `content`, `tool_calls`, or both (at least
-one; parallel calls allowed).
+Rows must start with a user message and end with an assistant message (§ Flexible conversation
+structure relaxes this). Assistant turns carry `content`, `tool_calls`, or both (at least one;
+parallel calls allowed).
 
 `role: "tool"` results are admitted only after an assistant turn that made tool calls. After a
 tool result: another `tool` result, an `assistant` turn, or the next `user` turn. A tool result
@@ -41,9 +42,103 @@ Conversation rules (validated at parse):
 - `tool_call_id` on results must match the calls of the preceding assistant turn. A single
   call/result pair is fixed up automatically; parallel calls need matching ids. Results are
   optional per call (fewer results than calls is fine, more fails).
-- Chat completion does not support `visual_task`.
 
-## Tools per row
+## Conversation length
+
+`base.max_assistant_turns` (default `64`) is the most assistant messages a conversation is
+meant to have. Each assistant message is one model call, so an answer that calls a tool and then
+replies from its result counts as two. Synthetic generation, relabelling, row validation and the
+rollout jobs (rollout simulation, the rollout evaluations and rollout RL, which play
+conversations) read it.
+
+| Value | Effect |
+|---|---|
+| `1` | Exact. Generation and relabelling write exactly one assistant message, a row with more fails validation, and a played conversation ends after the model's one answer. § Single-answer rows |
+| above `1` | A soft limit. Generation and relabelling are told to write at most that many assistant messages, and a longer trace is still relabelled. Validation does not count them. A played conversation ends after the assistant turn that reaches it (`../rollout-specs.md` § What a played scenario returns) |
+| `null` | No limit |
+
+Take the value from the data. Set `1` when every conversation in the rows and traces has one
+assistant message; otherwise keep the default. With no data, set `1` when the user describes a
+model that answers once per input. The value is not fixed for the project: the config of any
+later Dataset can carry another one. Raising it is always accepted; `1` is refused for a Dataset
+whose rows hold more than one assistant message.
+
+## Single-answer rows
+
+A model that answers once per input (an extraction, a transformation, a generated text, a label,
+one tool call) has `base.max_assistant_turns: 1` in its config. Each row is one user message, the input, and
+one assistant message, the expected output:
+
+```jsonl
+{"messages": [{"role": "user", "content": "What is the capital of France?"}, {"role": "assistant", "content": "Paris"}]}
+```
+
+- When the input carries a document or retrieved text, put it inside the user message.
+- Synthgen generates the pairs from `task_description` and the rows in the train split. Add
+  `synthetic_data_generation_instructions` to job_description.json (fields:
+  `../job-description.md`) to describe the generated inputs: formats, domains, variation,
+  noise.
+- For JSON outputs set `synthgen.output_is_json: true`. Every assistant answer must then
+  parse as JSON; the JSON goes into `content` as a string. It needs a job description without
+  tools.
+- Traces left in the Dataset are sampled as inspiration for generation
+  (`../platform.md` § The expand operations).
+- Inputs that are images (`base.visual_task: true`) carry them as an `images` list on the user
+  message, and there is no synthgen: `../visual-tasks.md`. They need
+  `base.max_assistant_turns: 1` and a job description without tools.
+
+## Labels from a fixed set
+
+A model that returns one label from a fixed set is a single-answer model (§ Single-answer
+rows) with these conventions:
+
+- **Rows**: user = the input text, assistant = the label and nothing else.
+- **`task_description`**: the labels, a definition of each, and "Answer with the label only."
+  It is the only place the teacher and the student read the labels from.
+- **One mutator over all the labels**, with one value per label. Each value completes the
+  sentence "Generated examples should be {value}" (`../mutators.md` § Prompt composition):
+
+  ```yaml
+  synthgen:
+    mutators:
+      - name: label
+        description: which label the message has
+        values:
+          - "a message whose correct label is billing"
+          - "a message whose correct label is technical_issue"
+  ```
+
+  Generation is then spread roughly evenly over the labels. `method: adaptive` evens it
+  further, at the cost of a teacher call per surviving row it classifies (`../mutators.md` § Adaptive mutators). This mutator is the
+  normal exception to the advice of 3-10 values per mutator (`../mutators.md` § How many, and
+  in what proportions).
+- **The metric**: the judge, read on `llm-as-a-judge`, which shows the judge the reference
+  label. Write `llm_as_a_judge_instructions` that score 1 only when the answer is exactly one
+  label of the set and the correct one for the input, and equals the reference when one is
+  shown. No metric key reports exact match: count the accuracy and the per-label errors from
+  the predictions file with a scorer you write (`prediction.content` equals
+  `completion.content`, whitespace stripped; both fields are assistant messages). Phase 2 decides which of the two is the primary metric
+  (`../evaluation-metrics.md` § Primary metric).
+- **The test set**: nothing checks that every label is present, so a test set the user
+  supplies may miss rare labels. Count the labels in `test.jsonl` and tell the user which are
+  missing.
+- **Nothing checks that an answer is a label.** Count the labels of the generated rows in the
+  smoke, and treat an answer outside the label set as a defect of the run.
+
+## Tools
+
+A model calls tools only when `job_description.json` declares them (`../job-description.md`).
+Tool definitions written into the text of a row (for example as JSON in a per-row system
+message, with the call as a JSON answer) are not tools to the platform: it treats the row as
+ordinary text, and nothing warns about it. Synthetic generation then has the teacher write new
+tool definitions as text for every row, and nothing checks them; on a BFCL-style benchmark about
+half came out as invalid JSON. Two setups work: the tools declared in the job description, or no
+strict tool calls, where the answer picks an option from a list given in the input, as a label.
+
+A single call for a single user message is a two-message row, one user message and one assistant
+turn with `tool_calls`.
+
+### Tools per row
 
 A row (train, test) or trace can carry its own `tools` list next to `messages`, in the OpenAI
 tools format, for applications that offer different tools per request:
@@ -65,7 +160,7 @@ Traces: `traces.md` § Tools in traces.
 
 ## Flexible conversation structure
 
-`base.flexible_conversation_structure: true` (default `false`; chat completion only; requires
+`base.flexible_conversation_structure: true` (default `false`; requires
 `base.variable_system_prompt: true`) accepts histories as production agents send them: later
 system messages, an assistant greeting as the first turn, and consecutive turns of one role. The
 generation and relabelling prompts tell the teacher these shapes are valid. A conversation still
@@ -117,8 +212,7 @@ predicted from the full prefix (tool results included), for training and evaluat
 learns the intermediate calls and the final answers, and evaluation counts more lines than
 uploaded rows. Settings: `../configuration.md` § Conversation expansion.
 
-Evaluation uses the conversation metric set, which includes the LLM judge
-(`../evaluation-metrics.md`).
+Evaluation reports `rouge`, the tool-call metrics and the LLM judge (`../evaluation-metrics.md`).
 Parallel calls are compared positionally, so reference call order matters. Turns with no calls
 on either side score 1 on the tool metrics; the judge carries the text quality signal.
 

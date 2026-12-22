@@ -59,7 +59,7 @@ The `-flexible-chat-template` variants (`Qwen3.5-4B-flexible-chat-template`,
 exact weights of their base models and change only the chat template so it accepts system
 messages after the first turn. The upstream Qwen3.5, Qwen3.6, and Qwen3.8 templates reject any
 non-first system message, so config load rejects `base.flexible_conversation_structure: true`
-for the base models (`data-preparation/chat-completion.md` § Flexible conversation structure).
+for the base models (`data-preparation/rows.md` § Flexible conversation structure).
 Use a `-flexible-chat-template` variant when training with
 `base.flexible_conversation_structure: true` (for example, agent conversations with
 mid-conversation system reminders or multiple leading system messages); otherwise use the base
@@ -149,7 +149,7 @@ load. Vision students: `Qwen3.5-0.8B`, `Qwen3.5-2B`, `Qwen3.5-4B`,
 
 ## Tool-calling compatibility
 
-Applies to chat completion whenever the job description declares tools. A tool-free `chat-completion` job has no model restriction.
+Applies whenever the job description declares tools. A job description without tools has no model restriction.
 
 - **Students**: only Llama 3, Qwen3, Qwen3.5, Qwen3.6, Qwen3.8, Gemma 4, Nemotron 3.5, and the
   experimental Qwen4, LFM3, Granite 4.2, LFM2/LFM2.5 and FunctionGemma.
