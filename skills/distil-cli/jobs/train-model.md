@@ -80,8 +80,10 @@ changed to `tuning.num_train_epochs: 1`, one series per student:
 distil slm create-from-dataset --output json --config model-training/smoke-<student>-1/input/config.yaml <smoke-dataset-id> | jq -r .id
 ```
 
-Wait for it (Step 5). It passes when the job succeeds and the log shows the training loss
-decreased. If it ran out of memory, apply the next setting in § Dealing with OOM and smoke again.
+Wait for it (Step 5). It passes when the job succeeds and the training loss decreased: the
+`loss` column of `training_metrics.py` falls from its first row to its last
+(`../references/execution/cli.md` § Job logs). If it ran out of memory, apply the next setting in
+§ Dealing with OOM and smoke again.
 
 ## Step 4: Submit the full run
 
@@ -102,8 +104,10 @@ To stop it before it finishes: `../references/execution/cli.md` § Cancel a job.
 
 Wait with `bash poll.sh slm <slm-id>` (`../references/execution/cli.md` § Wait for a job).
 Training takes hours, so this is many runs of the loop: record the last status in `run.md` after
-each one. At `JOB_SUCCESS` the model artifacts are ready. On `JOB_FAILURE`, search the log for the
-first error, not the last: an
+each one. While it trains, the loss and learning rate so far come from the job log: run
+`training_metrics.py` on it (`../references/execution/cli.md` § Job logs) and give the user the
+latest epoch and loss, or the table when they ask how training is going. At `JOB_SUCCESS` the
+model artifacts are ready. On `JOB_FAILURE`, search the log for the first error, not the last: an
 out-of-memory failure can end with an unrelated pickling error far after the `OutOfMemoryError`
 (`../references/platform.md` § Job status). A failed job is refunded.
 

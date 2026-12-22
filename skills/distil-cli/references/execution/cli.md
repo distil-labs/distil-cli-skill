@@ -355,7 +355,36 @@ distil slm logs --output json <slm-id> | jq -r .logs
 
 The job log of an expand says how many rows were dropped and why. With
 `synthgen.validation_instructions` set, it has lines such as `Synthetic example LLM
-validation: 94/103 accepted` (`../configuration.md` § LLM validation). The job log of a training run shows its progress: the epoch and the loss.
+validation: 94/103 accepted` (`../configuration.md` § LLM validation).
+
+**Training metrics.** The job log of a training run writes one line per logged step with the
+loss, learning rate, gradient norm, token accuracy and epoch, and at the end one line with the
+run's `train_loss`. Training metrics come only from this log; the student's scores come from a
+student evaluation (`../../jobs/student-evaluation.md`). To read the training metrics, copy
+`references/scripts/training_metrics.py` into the project root once, and pipe a log into that
+copy, while the job runs or after it finished:
+
+```bash
+distil slm logs --output json <slm-id> | jq -r .logs | python training_metrics.py
+```
+
+```text
+99 logged steps, last at 2026-12-18 13:47:15Z, epoch 3.982
+epoch   steps  loss        learning_rate  grad_norm   mean_token_accuracy
+0.362   9      0.2223      4.787e-05      1.088       0.9317
+0.7643  10     0.1584      4.258e-05      0.6282      0.945
+…
+3.982   10     0.03776     2.374e-07      1.03        0.9856
+finished: train_loss 0.1022, train_runtime 2451s
+```
+
+It splits the logged steps into up to ten slices in order and prints each slice's mean, with the
+learning rate at the slice's end; the `finished` line appears once training is over. Loss and
+accuracy are on the train set, so a falling loss shows the student learning, not generalizing.
+`python training_metrics.py --all <log-file>` prints every step as one JSON object with all
+the keys the trainer logged, for a plot or a closer look. A log the CLI streamed twice repeats
+lines, and the script counts each step once. It exits 1 with `no training steps in the log yet`
+before the first step.
 
 ### Wait for a job
 
